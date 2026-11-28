@@ -1243,8 +1243,11 @@ function buildHouse(){
   wall({...r0i,a:[3.35,6.76],b:[3.35,8.22],int:pl});
   wall({...r0i,a:[1.73,8.19],b:[3.39,8.19],int:pl});
   wall({...r0i,a:[.57,9.38],b:[4.28,9.38],ops:[door(2.82,.86,2.04,-1,1)]});     // palier → garage
-  wall({...r0i,a:[4.28,8.46],b:[4.28,11.14],ops:[slide(.04,.83,2.04,1)]});      // local à ski (coulissante)
-  wall({...r0i,a:[4.28,8.46],b:[7.24,8.46]});
+  wall({...r0i,a:[4.28,8.46],b:[4.28,11.14]});                                  // local à ski : mur côté palier (plein)
+  wall({...r0i,a:[4.28,8.46],b:[7.24,8.46],ops:[door(1.96,.8,2.04,-1,0)]});     // local à ski : porte depuis l'entrée, près de la porte d'entrée
+  // penderie prise sur le local à ski, ouvrant dans l'entrée (1,46 × 0,62 m)
+  wall({...r0i,a:[4.28,9.08],b:[5.74,9.08]});
+  wall({...r0i,a:[5.74,8.46],b:[5.74,9.08]});
   wall({...r0i,a:[4.28,11.14],b:[7.24,11.14]});
   railing(1.1,3.45,2.9,3.45,.4,2,.9);
   slab([.38,7.8,3.75,6.76],Z0,.31,2,MAT.parquet,MAT.ceil);
@@ -1681,9 +1684,18 @@ function decorate(){
   rug(4.6,6.6,7.5,8.25,z0,2,MAT.tartanG);
   // local à ski
   const sk=[MAT.ski1,MAT.ski2,MAT.ski3,MAT.ski4];for(let i=0;i<6;i++)skis(4.37,9.45+i*.27,z0,2,sk[i%4]);
-  bx(6.75,7.12,8.5,11.15,z0,z0+.45,MAT.oldWood,2);
-  for(let i=0;i<6;i++){bx(6.8,7.1,8.6+i*.42,8.9+i*.42,z0+.45,z0+.75,MAT.black,2);}
-  for(let i=0;i<4;i++)sph(6.95,8.9+i*.6,z0+1.75,.13,sk[i],2,1,1,.85);bx(6.75,7.12,8.5,11.15,z0+1.58,z0+1.62,MAT.larchInt,2);
+  bx(6.75,7.12,9.35,11.08,z0,z0+.45,MAT.oldWood,2);
+  for(let i=0;i<4;i++){bx(6.8,7.1,9.45+i*.42,9.75+i*.42,z0+.45,z0+.75,MAT.black,2);}
+  for(let i=0;i<3;i++)sph(6.95,9.6+i*.6,z0+1.75,.13,sk[i],2,1,1,.85);bx(6.75,7.12,9.35,11.08,z0+1.58,z0+1.62,MAT.larchInt,2);
+  // penderie de l'entrée : 3 portes pleines en chêne miel (comme le buffet), joints creux, boutons laiton ; tringle et manteaux à l'intérieur
+  {const yf=8.40,x0=4.34,x1=5.68,dw=(x1-x0)/3;
+   bx(x0-.02,x1+.02,yf-.025,yf,z0,z0+.08,MAT.beam,2);                                   // socle
+   bx(x0-.02,x1+.02,yf-.03,yf,z0+2.3,2.45,MAT.sbFrame,2);                             // bandeau haut
+   for(let i=0;i<3;i++){const a=x0+i*dw+.006,b=x0+(i+1)*dw-.006;bx(a,b,yf-.03,yf-.004,z0+.09,z0+2.29,[MAT.sbA,MAT.sbB,MAT.sbA][i],2);
+     sph(i===0?b-.06:a+.06,yf-.045,z0+1.1,.018,MAT.brass,2);}
+   for(let i=0;i<=3;i++)bx(x0+i*dw-.008,x0+i*dw+.008,yf-.006,yf,z0+.08,z0+2.3,MAT.black,2); // joints creux
+   cylAlong(4.34,8.77,z0+1.85,5.68,8.77,z0+1.85,.012,MAT.steel,2);
+   const cm=[MAT.woolGrey,MAT.felt,MAT.woolGreen,MAT.tartan,MAT.woolGrey];for(let i=0;i<5;i++){const x=4.5+i*.25;bx(x-.03,x+.03,8.52,9.02,z0+.85,z0+1.83,cm[i],2);}}
   // salle d'eau
   shower(1.85,2.6,7.4,8.15,z0,2,'y0');vanity(F(2.08,7.12,z0,2,2),.45,1);toilet(F(2.95,7.85,z0,0,2));   // salle d'eau (plan)
   // garage : voiture, vélos, rangements
@@ -2141,7 +2153,7 @@ const ROOMS=[
   {lv:2,n:'Entrée / dégagement',a:6.30,r:[3.39,6.99,6.82,8.42],sp:[6.6,7.8,-1,0]},
   {lv:2,n:'Palier',r:[3.3,4.28,8.42,9.38],sp:[3.8,8.9,0,1]},
   {lv:2,n:'Chambre',a:17.35,r:[.64,7.43,4.0,6.72],sp:[3.8,6.35,.2,-1]},
-  {lv:2,n:'Local à ski',a:7.15,r:[4.32,6.99,8.5,11.1],sp:[5.7,9.0,0,1]},
+  {lv:2,n:'Local à ski',a:6.20,r:[4.32,6.99,8.5,11.1],sp:[6.4,9.4,-.3,1]},
   {lv:2,n:'Garage',a:26.00,r:[.64,6.99,9.42,14.92],sp:[3.8,9.8,.3,1]},
   {lv:1,n:'Terrasse couverte',r:[7.8,11.6,.2,2.38],sp:[9.4,2.0,-.2,-1]},
   {lv:1,n:'Cuisine · repas · séjour',a:52.55,r:[.4,11.43,.4,5.07],sp:[5.2,5.4,.25,-1]},
