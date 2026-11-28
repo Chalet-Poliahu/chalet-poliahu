@@ -941,7 +941,7 @@ function natural(X,Y){
 }
 const CUTS=[
   {x0:-.02,x1:11.83,y0:-.02,y1:6.0,base:-5.95,inside:-6.15},
-  {x0:-.02,x1:11.83,y0:6.0,y1:10.3,base:-3.35,inside:-6.15},
+  {x0:-.02,x1:11.83,y0:6.0,y1:11.45,base:-3.35,inside:-6.15},          // fond reculé d'1 m (chambre parentale / salle de sport)
   {x0:.0,x1:7.5,y0:10.0,y1:15.45,base:-.25,inside:-3.45},
   {x0:7.2,x1:12.72,y0:6.9,y1:15.45,base:-.08,inside:-.45},
   {x0:11.83,x1:12.95,y0:3.1,y1:7.25,base:-5.8,inside:-5.8},
@@ -1043,7 +1043,7 @@ function Hbase(X,Y){
   // R-2 : plate-forme 5 × 6 m devant la salle de sport, au pied du mur de soutènement (déblai/remblai 1/1 autour)
   if(Y<7.35){const dx=Math.max(11.83-X,0,X-16.83),dy=Math.max(1.25-Y,0,Y-7.25),d=Math.hypot(dx,dy);z=d===0?-5.82:Math.min(Math.max(z,-5.82-d),-5.82+.85*d);}
   // R-1 : remblai plat derrière le mur de soutènement prolongé, au niveau de la chambre parentale (sous la terrasse bois)
-  if(X>11.83&&X<17.5&&Y>7.45&&(Y<10.3&&!inPoly(X,Y,RPOLY)||X>12.9&&Y<10.9))z=-3.1;   // (y compris sous le bord de la rampe, caché par le mur)
+  if(X>11.83&&X<17.5&&Y>7.45&&(Y<10.3&&!inPoly(X,Y,RPOLY)||X>12.9&&Y<10.9||X<12.72&&Y<11.45))z=-3.1;   // (y compris sous le bord de la rampe, caché par le mur)
   if(X>11.0&&Y>15.2&&Math.hypot(X-11.1,Y-15.32)<1.98)z=1.12;           // massif planté entre les deux murs de soutènement (jusque sous la couvertine)
   else if(inPoly(X,Y,RPOLY))z-=.2;                                       // terrain sous le pavage de la rampe (ne le perce plus)
   // terrain modelé du chalet voisin Dhommée
@@ -1114,11 +1114,11 @@ function buildHouse(){
   /* ----- R-2 : murs béton, parement enduit à pierres vues ----- */
   const r2={lv:0,z0:-8.8,top:-3.25,floor:Z2,t:.5,ext:st,int:pl};
   wall({...r2,a:[.25,.25],b:[11.56,.25],ops:[pf(1.10,1.9),pf(4.72,1.9),pf(8.34,1.9)]});
-  wall({...r2,a:[11.56,.25],b:[11.56,10.16],ops:[{...win(.42,.8,1.15,1.0),shut1:1},{...win(3.7,.7,1.3,.85),shut1:-1},pf(5.6,.9)]});
+  wall({...r2,a:[11.56,.25],b:[11.56,11.16],ops:[{...win(.42,.8,1.15,1.0),shut1:1},{...win(3.7,.7,1.3,.85),shut1:-1},pf(5.6,.9)]});
   {const y0=5.85,y1=6.75,X=11.81;bx(X,X+.035,y0-.15,y0,Z2-.02,Z2+2.3,MAT.larchExt,0);bx(X,X+.035,y1,y1+.15,Z2-.02,Z2+2.3,MAT.larchExt,0);bx(X,X+.035,y0-.15,y1+.15,Z2+2.15,Z2+2.3,MAT.larchExt,0); // encadrement
    bx(X+.035,X+.07,y0-.17-.9,y0-.17,Z2,Z2+2.15,MAT.larchExt,0);for(const zz of[Z2+.3,Z2+1.75])bx(X+.07,X+.095,y0-.12-.9,y0-.22,zz,zz+.13,MAT.larchExt,0);} // volet bois ouvert
-  wall({...r2,a:[11.56,10.16],b:[7.11,10.16]});
-  wall({...r2,a:[7.11,10.16],b:[7.11,9.59]});
+  wall({...r2,a:[11.56,11.16],b:[7.11,11.16]});                                  // mur du fond de la salle de sport reculé d'1 m
+  wall({...r2,a:[7.11,11.16],b:[7.11,9.59]});
   wall({...r2,a:[7.11,9.59],b:[.25,9.59]});
   wall({...r2,a:[.25,9.59],b:[.25,.25],ops:[{...win(3.15,.8,1.15,1.0),shut1:-1},{...win(4.47,.7,1.3,.85),shut1:1},{...win(7.87,.8,1.15,1.0),shut1:-1}]});
   // bardage horizontal autour des baies de la façade SO
@@ -1147,7 +1147,7 @@ function buildHouse(){
   wall({...r2i,a:[3.45,6.55],b:[3.45,9.59],t:.2});
   wall({...r2i,a:[5.55,6.6],b:[5.55,9.59]});
   slab([.25,11.56,.25,9.59],Z2,.35,0,MAT.parquet,MAT.concrete);
-  slab([7.11,11.56,9.59,10.16],Z2,.35,0,MAT.parquet,MAT.concrete,false);
+  slab([7.11,11.56,9.59,11.16],Z2,.35,0,MAT.parquet,MAT.concrete,false);
   for(const r of [[.55,2.48,3.71,5.22],[4.09,6.16,3.71,5.22],[8.93,11.31,3.71,5.4],[3.55,7.14,6.7,9.34]])overlay(r,Z2,MAT.tileF,0);
 
   /* ----- R-1 ----- */
@@ -1160,11 +1160,12 @@ function buildHouse(){
    cylAlong(8.0,.06,frontU(8.0)-.1,10.3,.06,-.35,.09,MAT.beam,3,4);cylAlong(12.6,.06,frontU(12.6)-.05,10.4,.06,-.35,.09,MAT.beam,3,4);
    cylAlong(7.85,.06,-.45,8.6,.06,frontU(8.6)-.05,.08,MAT.beam,3,4);}
   wall({...r1,a:[11.62,2.4],b:[11.62,6.8],top:-.15,ops:[win(.6,1.0,.5,1.65),win(3.2,1.0,.5,1.65)]});
-  wall({...r1,a:[11.68,6.8],b:[11.68,10.0],top:-.15,t:.5,ext:st,ops:[pf(.7,1.9)]});   // chambre : double porte-fenêtre (face intérieure alignée sur le séjour : plus de tranche de pierre visible)
+  wall({...r1,a:[11.68,6.8],b:[11.68,11.0],top:-.15,t:.5,ext:st,ops:[pf(.7,1.9)]});   // chambre : double porte-fenêtre (face intérieure alignée sur le séjour : plus de tranche de pierre visible)
   for(const[a,b]of[[6.7,7.46],[9.44,10.2]]){                                                    // volets bois ouverts (comme au R-2)
     bx(11.96,12.0,a,b,Z1+.02,Z1+2.15,MAT.larchExt,1);for(const zz of[Z1+.35,Z1+1.75])bx(12.0,12.03,a+.05,b-.05,zz,zz+.12,MAT.larchExt,1);}
-  wall({...r1,a:[11.62,10.0],b:[7.24,10.0],top:-.03,t:.5,ext:st,int:pl});   // arasé sous le dallage du parvis (plus de bande claire)
-  wall({...r1,a:[7.24,10.0],b:[7.24,15.18],top:-.31,t:.5,ext:st,int:pl});
+  wall({...r1,a:[11.62,11.0],b:[7.24,11.0],top:-.03,t:.5,ext:st,int:pl});   // mur du fond de la chambre parentale reculé d'1 m, arasé sous le dallage du parvis
+  wall({...r1,a:[7.24,10.0],b:[7.24,11.0],top:-.31,t:.5,ext:li,int:pl});    // retour dans la chambre (côté dressing inchangé)
+  wall({...r1,a:[7.24,11.03],b:[7.24,15.18],top:-.31,t:.5,ext:st,int:pl});      // départ derrière le parement de la chambre (pas de tranche de pierre visible)
   wall({...r1,a:[7.24,15.18],b:[.19,15.18],top:-.31,t:.5,ext:st,int:li});
   wall({...r1,a:[.19,15.18],b:[.19,6.6],top:-.31,t:.38,ext:MAT.enduit,int:pl});
   wall({...r1,a:[.19,6.6],b:[.19,3.75],top:-.31,ops:[win(.2,.8,1.15,1.0)]});
@@ -1176,7 +1177,7 @@ function buildHouse(){
   {const N=44,x0=4.56,x1=11.43,top=X=>-.31;                                         // jusqu'au plafond de la chambre (sous le parvis)
    for(let i=0;i<N;i++){const a=x0+(x1-x0)*i/N,b=x0+(x1-x0)*(i+1)/N;const y0=a<7.24?7.031:7.066;bx(a,b,y0,y0+.012,Z1+.08,Math.min(top(a),top(b)),MAT.paintWhite,1);}}
   bx(7.18,7.3,7.031,7.078,Z1+.08,-.31,MAT.paintWhite,1);
-  bx(7.3,11.37,9.733,9.749,Z1+.08,-.33,MAT.larchInt,1);bx(6.96,7.53,9.675,10.21,Z1,-.31,MAT.larchInt,1);bx(6.955,7.535,9.665,10.21,Z1,Z1+.08,MAT.beam,1); // angle du mur habillé de lambris (plus de pierre côté chambre)bx(7.3,11.37,9.72,9.749,Z1,Z1+.08,MAT.beam,1);
+  bx(7.52,11.37,10.733,10.749,Z1+.08,-.33,MAT.larchInt,1);bx(6.96,7.53,9.675,10.21,Z1,-.31,MAT.larchInt,1);bx(6.955,7.535,9.665,10.21,Z1,Z1+.08,MAT.beam,1); // angle du mur habillé de lambris (plus de pierre côté chambre)bx(7.3,11.37,9.72,9.749,Z1,Z1+.08,MAT.beam,1);
   // grand mur du séjour face aux baies vitrées : enduit blanc (au-dessus de la plinthe)
   {const N=44,x0=4.56,x1=11.43,top=X=>X<7.24?-.31:Math.max(-.31,frontU(X)+.02);
    for(let i=0;i<N;i++){const a=x0+(x1-x0)*i/N,b=x0+(x1-x0)*(i+1)/N;bx(a,b,6.904,6.916,Z1+.08,Math.min(top(a),top(b))-.08,MAT.paintWhite,1);}}   // arrêté sous la rive du toit (invisible depuis le parvis)
@@ -1203,13 +1204,13 @@ function buildHouse(){
   wall({...r1i,a:[3.32,6.2],b:[3.32,8.19]});
   wall({...r1i,a:[1.73,8.19],b:[3.37,8.19]});
   // planchers R-1 (trémie de l'escalier R-2 → R-1)
-  for(const r of [[.19,11.62,.19,6.15],[1.73,11.62,6.15,8.22],[3.3,11.62,8.22,10.0],[.19,7.24,9.36,15.18]])slab(r,Z1,.35,1,MAT.parquet,MAT.ceil);
+  for(const r of [[.19,11.62,.19,6.15],[1.73,11.62,6.15,8.22],[3.3,11.62,8.22,10.0],[7.24,11.62,10.0,11.0],[.19,7.24,9.36,15.18]])slab(r,Z1,.35,1,MAT.parquet,MAT.ceil);
   overlay([7.75,11.62,.19,2.4],Z1,MAT.deck,1);
   overlay([2.65,7.24,12.37,15.18],Z1,MAT.limestone,1);
   overlay([4.55,5.67,8.48,9.9],Z1,MAT.tileF,1);overlay([1.84,3.27,6.25,8.15],Z1,MAT.tileF,1);
   // balcon R-1 (SO + SE) et terrasse R-2
   slab([-.7,13.0,-1.08,.19],Z1,.2,1,MAT.deck,MAT.deck);
-  slab([11.62,13.0,.19,10.2],Z1,.2,1,MAT.deck,MAT.deck);
+  slab([11.62,13.0,.19,10.2],Z1,.2,1,MAT.deck,MAT.deck);slab([11.62,12.7,10.2,11.25],Z1,.2,1,MAT.deck,MAT.deck);
   railing(-.7,-1.03,12.95,-1.03,Z1,1,1.0,{cons:1.2});
   railing(12.95,-1.03,12.95,7.5,Z1,1,1.0,{cons:1.3});                                // ouverte au-delà : accès à la terrasse bois
   railing(-.65,-1.03,-.65,.19,Z1,1);
@@ -1258,8 +1259,8 @@ function buildHouse(){
   overlay([1.85,3.29,6.8,8.15],Z0,MAT.tileF,2);
   bx(.57,7.05,6.76,15.0,2.45,2.62,MAT.ceil,3); // plafond garage/entrée (masqué en coupe)
   // parvis d'entrée dallé (sur le R-1) et plateforme garage
-  slab([7.24,11.62,6.95,10.0],Z0,.31,2,MAT.paving,MAT.ceil);
-  slab([7.0,12.72,10.0,15.2],Z0,.6,9,MAT.paving,MAT.concrete);
+  slab([7.24,11.62,6.95,11.0],Z0,.31,2,MAT.paving,MAT.ceil);                  // couvre aussi l'extension de la chambre parentale
+  slab([7.0,12.72,11.0,15.2],Z0,.6,9,MAT.paving,MAT.concrete);slab([7.0,7.24,10.0,11.0],Z0,.6,9,MAT.paving,MAT.concrete);slab([11.62,12.72,10.0,11.0],Z0,.6,9,MAT.paving,MAT.concrete);
   // muret en pierre en face de la porte d'entrée, même parement que les murs de soutènement
   wall({lv:2,a:[11.47,6.98],b:[11.47,10.0],z0:Z0-.31,top:Z0+.95,t:.3,ext:st,int:st,floor:Z0,skirt:false});
   bx(11.3,11.64,6.93,10.05,Z0+.95,Z0+1.0,MAT.stone,2);                                                      // couvertine en pierre
@@ -1612,10 +1613,10 @@ function decorate(){
   // WC
   toilet(F(5.12,9.57,z,0,1));vanity(F(5.37,8.85,z,3,1),.42,1);
   // chambre parentale
-  bx(8.65,9.95,9.70,9.733,z+1.4,z+2.19,MAT.black,1);bx(8.65,9.95,9.695,9.70,z+1.4,z+2.19,MAT.hope,1);   // « Hope » de Noe Two, au-dessus du lit
-  bed(F(9.3,8.62,z,0,1),1.6,2.0,{duvet:MAT.linen,throw:MAT.tartanG,cush:MAT.felt,headH:1.3});
-  nightstand(F(8.05,9.45,z,0,1));nightstand(F(10.55,9.45,z,0,1));
-  rug(7.9,10.7,7.1,9.6,z,1,MAT.sheep);
+  bx(8.65,9.95,10.70,10.733,z+1.4,z+2.19,MAT.black,1);bx(8.65,9.95,10.695,10.70,z+1.4,z+2.19,MAT.hope,1);   // « Hope » de Noe Two, au-dessus du lit
+  bed(F(9.3,9.62,z,0,1),1.6,2.0,{duvet:MAT.linen,throw:MAT.tartanG,cush:MAT.felt,headH:1.3});
+  nightstand(F(8.05,10.45,z,0,1));nightstand(F(10.55,10.45,z,0,1));
+  rug(7.9,10.7,8.1,10.6,z,1,MAT.sheep);
   // petit bureau en chêne massif avec ordinateur, contre le mur côté séjour, face à l'entrée du dressing (décalé de -4,18 m)
   {const P0=parts.length,x0=10.3,x1=11.4,y0=7.06,y1=7.56;
    bx(x0,x1,y0,y1,z+.72,z+.76,MAT.oak,1);                                                     // plateau
@@ -1721,7 +1722,7 @@ function decorate(){
   // sauna et salle de sport : sauna adossé au mur du fond (bancs le long du mur, façade vitrée vers la salle),
   // douche à sa droite, dans l'angle contre le mur du local technique
   // sauna finlandais 2530-B (4 places) : 1,99 × 1,68 × 2,02 m, dans l'angle Nord-Est, murs Hemlock, bancs Abachi, façade et côté droit en verre clair
-  {const x0=9.32,x1=11.31,y0=8.23,y1=9.91,h=2.02,Hm=MAT.hemlock,Ab=MAT.abachi,G=MAT.glass,zb=z2,zt=z2+h,p=.07;
+  {const x0=9.32,x1=11.31,y0=9.23,y1=10.91,h=2.02,Hm=MAT.hemlock,Ab=MAT.abachi,G=MAT.glass,zb=z2,zt=z2+h,p=.07;
    bx(x0,x1,y0,y1,zb,zb+.06,Hm,0);                                                                                // socle
    bx(x0,x0+.06,y0,y1,zb,zt,Hm,0);bx(x0,x1,y1-.06,y1,zb,zt,Hm,0);                                                 // mur gauche (côté douche) et mur du fond
    bx(x0,x1,y0,y1,zt-.08,zt,Hm,0);bx(x0-.01,x1+.01,y0-.01,y1+.01,zt-.14,zt-.06,Hm,0);                            // plafond et bandeau supérieur
@@ -1746,7 +1747,7 @@ function decorate(){
    for(const[x,y]of[[x0+.5,y0+.6],[x0+1.2,y0+.9],[x0+1.6,y1-.5]])cyl(x,y,zt-.085,zt-.08,.035,MAT.bulb,0,10);      // spots au plafond
    COLL.push({ax:x0,ay:y0,ux:1,uy:0,s0:0,s1:.91,t:.06,zmin:zb,zmax:zt,lv:0},{ax:x0+1.5,ay:y0,ux:1,uy:0,s0:0,s1:x1-x0-1.5,t:.06,zmin:zb,zmax:zt,lv:0},
             {ax:x1,ay:y0,ux:0,uy:1,s0:0,s1:y1-y0,t:.06,zmin:zb,zmax:zt,lv:0},{ax:x0,ay:y0,ux:0,uy:1,s0:0,s1:y1-y0,t:.06,zmin:zb,zmax:zt,lv:0});}
-  {const x0=7.36,x1=8.56,y0=8.71,y1=9.91;
+  {const x0=7.36,x1=8.56,y0=9.71,y1=10.91;
    bx(x0,x1,y0,y1,z2,z2+.05,MAT.granite,0);                                                                            // receveur extra-plat
    bx(7.34,7.365,y0,y1,z2+.05,z2+2.1,MAT.tileF,0);bx(x0,x1,y1-.025,y1,z2+.05,z2+2.1,MAT.tileF,0);                       // faïence murale
    bx(x0,x1-.45,y0,y0+.012,z2+.05,z2+2.0,MAT.glass,0);                                                                 // paroi vitrée, entrée côté sauna
@@ -2161,7 +2162,7 @@ const ROOMS=[
   {lv:1,n:'Balcon',r:[11.62,13,.19,10],sp:[12.3,5,0,-1]},
   {lv:1,n:'Cellier',a:2.65,r:[1.84,3.27,6.25,8.15],sp:[2.9,6.5,-.3,1]},
   {lv:1,n:'WC',a:1.25,r:[4.55,5.67,8.48,9.9],sp:[4.9,8.9,.4,1]},
-  {lv:1,n:'Chambre parentale',a:17.80,r:[4.55,11.43,7.05,10.15],sp:[4.9,8.05,1,.1]},
+  {lv:1,n:'Chambre parentale',a:21.75,r:[4.55,11.43,7.05,10.75],sp:[4.9,8.05,1,.1]},
   {lv:1,n:'Dressing',a:4.90,r:[4.55,7.0,10.25,12.32],sp:[6.7,10.5,-.5,1]},
   {lv:1,n:'Salle de bains',a:9.55,r:[2.7,7.0,12.42,14.89],sp:[6.55,12.7,-.6,1]},
   {lv:1,n:'Salon cinéma',a:12.05,r:[.65,4.45,9.43,12.57],sp:[4.0,9.75,-1,.5]},
@@ -2175,7 +2176,7 @@ const ROOMS=[
   {lv:0,n:'Chambre 1',a:13.15,r:[.5,3.99,.5,5.22],sp:[3.3,4.6,-.3,-1]},
   {lv:0,n:'Chambre 2',a:12.20,r:[4.09,7.69,.5,3.61],sp:[6.8,3.3,-.4,-1]},
   {lv:0,n:'Chambre 3',a:13.15,r:[7.79,11.31,.5,5.4],sp:[8.3,4.4,.4,-1]},
-  {lv:0,n:'Sauna · salle de sport',a:17.05,r:[7.34,11.31,5.5,9.91],sp:[7.95,5.95,.5,1]},
+  {lv:0,n:'Sauna · salle de sport',a:21.05,r:[7.34,11.31,5.5,10.91],sp:[7.95,5.95,.5,1]},
   {lv:0,n:'Cave',a:4.00,r:[1.84,3.35,6.65,9.5],sp:[2.75,6.85,0,1]},
   {lv:0,n:'Buanderie',a:5.90,r:[3.55,5.5,6.7,9.34],sp:[4.6,7.0,0,1]},
   {lv:0,n:'Local technique',a:4.50,r:[5.6,7.0,6.75,9.34],sp:[6.3,7.0,0,1]},
