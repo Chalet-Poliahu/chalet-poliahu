@@ -797,7 +797,11 @@ function wall(o){
       wb(s0+.05,s1-.05,zb+.05,zt-.05,ec-.006,ec+.006,MAT.glass);
       if(o.ext){wb(s0-.04,s1+.04,zb-.05,zb,t/2-.04,t/2+.07,MAT.larchExt);
         if(o.ext.userData.weather)for(const sx of[s0-.025,s1+.025]){const L2=.35+Math.random()*.25,g=new THREE.PlaneGeometry(.07,L2);g.translate(sx,zb-.05-L2/2,t/2+.0262);g.applyMatrix4(M4);addGeo(g,MAT.drip,o.lv,{cast:false});}} // coulures sous les extrémités d'appui
-      if(op.shut1&&o.ext){const[a,b]=op.shut1>0?[s1+.02,s1+w+.02]:[s0-w-.02,s0-.02];        // volet à un seul vantail
+      if(op.shut1&&o.ext&&op.fold){const lw=w/2,[a,b]=op.shut1>0?[s1+.02,s1+lw+.02]:[s0-lw-.02,s0-.02],fe=op.shut1>0?b:a;   // demi-volet (volet brisé) : vantail plié en deux, ouvert contre la façade
+        wb(a,b,zb,zt,t/2+.03,t/2+.058,MAT.larchExt);wb(a+.005,b-.005,zb+.01,zt-.01,t/2+.062,t/2+.09,MAT.larchExt);
+        wb(a+.03,b-.03,zb+.15,zb+.25,t/2+.09,t/2+.11,MAT.larchExt);wb(a+.03,b-.03,zt-.25,zt-.15,t/2+.09,t/2+.11,MAT.larchExt);
+        for(const z of[zb+.22,(zb+zt)/2-.04,zt-.3])wb(fe-.012,fe+.012,z,z+.08,t/2+.03,t/2+.095,MAT.black);}                  // charnières de pliage
+      else if(op.shut1&&o.ext){const[a,b]=op.shut1>0?[s1+.02,s1+w+.02]:[s0-w-.02,s0-.02];        // volet à un seul vantail
         wb(a,b,zb,zt,t/2+.03,t/2+.065,MAT.larchExt);wb(a,b,zb+.15,zb+.25,t/2+.065,t/2+.09,MAT.larchExt);wb(a,b,zt-.25,zt-.15,t/2+.065,t/2+.09,MAT.larchExt);}
       if(op.shut&&o.ext){for(const [a,b] of [[s0-w/2-.02,s0-.02],[s1+.02,s1+w/2+.02]]){
         wb(a,b,zb,zt,t/2+.03,t/2+.065,MAT.shutter);
@@ -924,8 +928,14 @@ function roofSide(R,xf,xt,y0,y1,opt){
 /* Relief réel (IGN) : LiDAR HD 2 m autour de la parcelle, RGE ALTI 30 m sur 3 km et 400 m sur 30 km.
    Calage : parcelle cadastrale G 7521 ajustée sur le plan de masse PCMI 2 (écart < 0,4 m). */
 const GEO=JSON.parse(document.getElementById('geodata').textContent);
+// chalet décalé de 2 m vers l'aval (vers -Y, sens de la pente) : tout le site (relief, parcelles, routes, voisins) est reporté de +2 m en Y dans le repère du chalet.
+// Les altitudes du chalet (±0,00 du PCMI) restent inchangées.
+const SITE_DY=2.0;
+{for(const k of['near','mid','far','lc'])GEO[k].y0+=SITE_DY;
+ const sh=f=>{for(let i=1;i<f.length;i+=2)f[i]+=SITE_DY;};
+ sh(GEO.parcel);for(const b of GEO.bat)sh(b[2]);for(const r of GEO.road)sh(r[2]);for(const h of GEO.hydro)sh(h[1]);for(const q of GEO.spec)q[1]+=SITE_DY;}
 // parcelle voisine G 7520 du chalet Dhommée (ex-G 4365, cadastre IGN, 869 m²), dans le repère Poli'ahu
-GEO.parcelD=[44.31,-12.63,41.18,-14.47,36.09,-16.8,33.45,-18.01,29.69,-19.38,27.87,-19.15,20.58,-17.93,20.54,15.27,13.75,20.09,25.04,19.59,34.25,19.35,35.88,19.23,36.8,19.34,43.6,15.98,44.0,-1.48];
+GEO.parcelD=[44.31,-12.63,41.18,-14.47,36.09,-16.8,33.45,-18.01,29.69,-19.38,27.87,-19.15,20.58,-17.93,20.54,15.27,13.75,20.09,25.04,19.59,34.25,19.35,35.88,19.23,36.8,19.34,43.6,15.98,44.0,-1.48].map((v,i)=>i%2?v+SITE_DY:v);
 function gsample(G,X,Y,clampIt){
   let fx=(X-G.x0)/G.step,fy=(Y-G.y0)/G.step;const n=G.n;
   if(fx<0||fy<0||fx>n-1||fy>n-1){if(!clampIt)return null;fx=clamp(fx,0,n-1);fy=clamp(fy,0,n-1);}
@@ -947,32 +957,38 @@ const CUTS=[
   {x0:11.83,x1:12.95,y0:3.1,y1:7.25,base:-5.8,inside:-5.8},
   {x0:11.83,x1:17.5,y0:7.45,y1:10.3,base:-3.1,inside:-3.1},           // remblai derrière le mur de soutènement prolongé (terrasse au niveau R-1)
 ];
-const ROAD={y0:20.8,y1:24.6,z:X=>3.45+.045*(X-10)};
+const ROAD={y0:20.8+SITE_DY,y1:24.6+SITE_DY,z:X=>3.45+.045*(X-10)};
 // rampe d'accès (plan RDC / plan de masse) : surface pavée d'un seul tenant entre le chemin du Passet et le parvis,
 // descendant en courbe à 20 % et s'élargissant sur toute la largeur devant les garages
 const RAMP={slope:.20};
-const RPOLY=[[12.72,10.3],[13.02,10.29],[16.2,10.29],[18.11,10.48],[19.38,11.05],[20.27,12.32],[20.4,13.47],[19.64,15.5],[18.62,16.65],[17.1,18.05],[15.57,19.32],[14.04,20.08],
+// rampe dessinée d'origine (RPOLY0), puis allongée : une ligne droite de RX m est insérée dans le virage à la cote Y=15,3 pour rejoindre la route reculée
+const RX=SITE_DY,RY=15.3;
+const RPOLY0=[[12.72,10.3],[13.02,10.29],[16.2,10.29],[18.11,10.48],[19.38,11.05],[20.27,12.32],[20.4,13.47],[19.72,15.3],[19.64,15.5],[18.62,16.65],[17.1,18.05],[15.57,19.32],[14.04,20.08],
   [8.5,20.4],[8.5,17.45],[11.0,17.3],[11.95,16.95],[12.55,16.3],[12.75,15.3],[12.72,15.2]];
-const ROUTER=[0,12];                                                     // côté aval (mur de soutènement) : sommets 0 à 11
+const RPOLY=(()=>{const o=[];for(const[x,y]of RPOLY0){if(Math.abs(y-RY)<1e-6&&x>RY-3){if(x>15){o.push([x,y],[x,y+RX]);}else{o.push([x,y+RX],[x,y]);}}else o.push([x,y>RY?y+RX:y]);}
+  // raccordement jusqu'au chemin du Passet (bord de chaussée à ~1,3 m du haut de rampe d'origine) : entrée élargie côté Ouest, là où la rampe est déjà à la cote de la route
+  const k=o.findIndex(q=>q[0]===8.5&&Math.abs(q[1]-(20.4+RX))<1e-6);o.splice(k,1,[12.0,22.3],[12.0,24.8],[8.5,25.1]);return o;})();
+const ROUTER=[0,16];                                                     // côté aval (mur de soutènement) : sommets 0 à 11
 const RP=(()=>{const pts=[];const add=(x,y)=>{if(pts.length){const q=pts[pts.length-1],d=Math.hypot(x-q[0],y-q[1]);if(d>1e-6)pts.push([x,y,q[2]+d]);}else pts.push([x,y,0]);};
   add(12.72,12.6);add(15.0,12.6);
   for(let i=1;i<=40;i++){const a=-Math.PI/2+i/40*Math.PI;add(15.0+Math.cos(a)*3.1,15.7+Math.sin(a)*3.1);}       // virage
   for(let i=1;i<=10;i++)add(15.0-6.5*i/10,18.8);                                                                // montée vers le chemin
   return pts;})();
-const RAMP_L=RP[RP.length-1][2];
+const RAMP_L=RP[RP.length-1][2]+RX;
 let RAMP_ZEND=null;
-function rampS(s){if(RAMP_ZEND===null)RAMP_ZEND=natural(9.5,20.6)+.05;return Math.min(RAMP.slope*s,RAMP_ZEND);}
+function rampS(s){if(RAMP_ZEND===null)RAMP_ZEND=natural(10.5,24.0)+.05;/* cote réelle du bord de chaussée du chemin du Passet (BD TOPO) */return Math.min(RAMP.slope*s,RAMP_ZEND);}
 // abscisse le long de la rampe obtenue par l'angle autour de l'extrémité du mur courbe (12,75 ; 15,30) :
 // la surface monte régulièrement sur toute la largeur, sans ressaut à l'intérieur du virage
 const RC=[12.75,15.3],RTH=RP.map(q=>Math.atan2(q[1]-RC[1],q[0]-RC[0]));
-function rampNear(X,Y){const th=Math.atan2(Y-RC[1],X-RC[0]);
-  if(th<=RTH[0])return[0,0];if(th>=RTH[RTH.length-1])return[0,RAMP_L];
-  for(let i=0;i<RTH.length-1;i++)if(th<=RTH[i+1]){const t=(th-RTH[i])/(RTH[i+1]-RTH[i]);return[0,RP[i][2]+(RP[i+1][2]-RP[i][2])*t];}
-  return[0,RAMP_L];}
+function rampNear0(X,Y){const th=Math.atan2(Y-RC[1],X-RC[0]);
+  if(th<=RTH[0])return 0;if(th>=RTH[RTH.length-1])return RP[RP.length-1][2];
+  for(let i=0;i<RTH.length-1;i++)if(th<=RTH[i+1]){const t=(th-RTH[i])/(RTH[i+1]-RTH[i]);return RP[i][2]+(RP[i+1][2]-RP[i][2])*t;}
+  return RP[RP.length-1][2];}
+function rampNear(X,Y){const e=clamp(Y-RY,0,RX);return[0,rampNear0(X,Y>RY?Y-e:Y)+e+Math.max(0,Y-22.4)*1.5];}   // abscisse le long de la rampe allongée
 function inPoly(X,Y,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[e,f]=P[j];if((b>Y)!==(f>Y)&&X<(e-a)*(Y-b)/(f-b)+a)c=!c;}return c;}
 function polyDist(X,Y,P,i0=0,i1=P.length){let best=1e9;for(let i=i0;i<i1;i++){const a=P[i],b=P[(i+1)%P.length],dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;const t=clamp(((X-a[0])*dx+(Y-a[1])*dy)/L2,0,1);best=Math.min(best,Math.hypot(X-a[0]-dx*t,Y-a[1]-dy*t));}return best;}
 function rampZ(X,Y){ // renvoie [z, poids]
-  if(X<6||X>22||Y<8.5||Y>22.5)return[0,0];
+  if(X<6||X>22||Y<8.5||Y>25.5)return[0,0];
   const z=rampS(rampNear(X,Y)[1]);
   if(inPoly(X,Y,RPOLY))return[z,1];
   const dOut=polyDist(X,Y,RPOLY,ROUTER[0],ROUTER[1]),d=polyDist(X,Y,RPOLY);
@@ -981,7 +997,7 @@ function rampZ(X,Y){ // renvoie [z, poids]
 const STAIR={x0:14.1,x1:15.15,y0:-1.0,y1:9.2,z0:-5.92,z1:-.05};
 /* ---------------- chalet voisin Dhommée (parcelle G 7520) : modelé de son terrain (PCMI 2 / 3 / 5) ----------------
    repère Dhommée = repère Poli'ahu décalé de (+27,65 ; +2,00) ; ±0,00 Dhommée = 771,00 NGF (+3,63 / Poli'ahu) */
-const DH={ox:27.65,oy:2.0,dz:3.63};
+const DH={ox:27.65,oy:2.0+SITE_DY,dz:3.63};
 const DHT=(()=>{
   // déblais autour de la maison : à l'intérieur cote "inside", talus à 0,85 m/m vers le terrain naturel
   const CUTS=[
@@ -1037,14 +1053,14 @@ function Hbase(X,Y){
     cut=Math.min(cut,d===0?c.inside:c.base+.85*d);}
   z=Math.min(z,cut);
   // talus derrière le mur de soutènement du parvis (droit + quart de cercle) : terre au niveau du mur (+1,15) puis pente 1/1
-  if(X>7.0&&X<13.3&&Y>15.3&&Y<19&&!inPoly(X,Y,RPOLY)){const d=X<11.1?Y-15.47:Math.hypot(X-11.1,Y-15.32)-1.77;z=Math.min(z,1.15+Math.max(0,d));}
+  if(X>7.0&&X<13.3&&Y>15.3&&Y<19+RX&&!inPoly(X,Y,RPOLY)){const d=X<11.1?Y-15.47:Math.hypot(X-11.1,Math.max(0,Y-15.32-RX))-1.77;z=Math.min(z,1.15+Math.max(0,d));}
   // rampe d'accès
   const[rzz,rw]=rampZ(X,Y);if(rw>0)z=mix(z,rzz,rw);
   // R-2 : plate-forme 5 × 6 m devant la salle de sport, au pied du mur de soutènement (déblai/remblai 1/1 autour)
   if(Y<7.35){const dx=Math.max(11.83-X,0,X-16.83),dy=Math.max(1.25-Y,0,Y-7.25),d=Math.hypot(dx,dy);z=d===0?-5.82:Math.min(Math.max(z,-5.82-d),-5.82+.85*d);}
   // R-1 : remblai plat derrière le mur de soutènement prolongé, au niveau de la chambre parentale (sous la terrasse bois)
   if(X>11.83&&X<17.5&&Y>7.45&&(Y<10.3&&!inPoly(X,Y,RPOLY)||X>12.9&&Y<10.9||X<12.72&&Y<11.45))z=-3.1;   // (y compris sous le bord de la rampe, caché par le mur)
-  if(X>11.0&&Y>15.2&&Math.hypot(X-11.1,Y-15.32)<1.98)z=1.12;           // massif planté entre les deux murs de soutènement (jusque sous la couvertine)
+  if(X>11.0&&Y>15.2&&Math.hypot(X-11.1,Math.max(0,Y-15.32-RX))<1.98)z=1.12;           // massif planté entre les deux murs de soutènement (jusque sous la couvertine)
   else if(inPoly(X,Y,RPOLY))z-=.2;                                       // terrain sous le pavage de la rampe (ne le perce plus)
   // terrain modelé du chalet voisin Dhommée
   z=DHT.adjust(z,X,Y);
@@ -1114,27 +1130,29 @@ function buildHouse(){
   /* ----- R-2 : murs béton, parement enduit à pierres vues ----- */
   const r2={lv:0,z0:-8.8,top:-3.25,floor:Z2,t:.5,ext:st,int:pl};
   wall({...r2,a:[.25,.25],b:[11.56,.25],ops:[pf(1.10,1.9),pf(4.72,1.9),pf(8.34,1.9)]});
-  wall({...r2,a:[11.56,.25],b:[11.56,11.16],ops:[{...win(.42,.8,1.15,1.0),shut1:1},{...win(3.7,.7,1.3,.85),shut1:-1},pf(5.6,.9)]});
+  wall({...r2,a:[11.56,.25],b:[11.56,11.16],ops:[{...win(.42,.8,1.15,1.0),shut1:1,fold:1},{...win(3.7,.7,1.3,.85),shut1:-1},pf(5.6,.9)]});
   {const y0=5.85,y1=6.75,X=11.81;bx(X,X+.035,y0-.15,y0,Z2-.02,Z2+2.3,MAT.larchExt,0);bx(X,X+.035,y1,y1+.15,Z2-.02,Z2+2.3,MAT.larchExt,0);bx(X,X+.035,y0-.15,y1+.15,Z2+2.15,Z2+2.3,MAT.larchExt,0); // encadrement
    bx(X+.035,X+.07,y0-.17-.9,y0-.17,Z2,Z2+2.15,MAT.larchExt,0);for(const zz of[Z2+.3,Z2+1.75])bx(X+.07,X+.095,y0-.12-.9,y0-.22,zz,zz+.13,MAT.larchExt,0);} // volet bois ouvert
   wall({...r2,a:[11.56,11.16],b:[7.11,11.16]});                                  // mur du fond de la salle de sport reculé d'1 m
   wall({...r2,a:[7.11,11.16],b:[7.11,9.59]});
   wall({...r2,a:[7.11,9.59],b:[.25,9.59]});
-  wall({...r2,a:[.25,9.59],b:[.25,.25],ops:[{...win(3.15,.8,1.15,1.0),shut1:-1},{...win(4.47,.7,1.3,.85),shut1:1},{...win(7.87,.8,1.15,1.0),shut1:-1}]});
-  // bardage horizontal autour des baies de la façade SO
-  for(const x of [1.35,4.97,8.59])for(const[a,b]of[[x-.82,x-.04],[x+1.94,x+2.72]]){
-    bx(a,b,-.07,-.03,-5.58,-3.45,MAT.larchExt,0);for(const zz of[-5.25,-3.85])bx(a+.05,b-.05,-.1,-.07,zz,zz+.12,MAT.larchExt,0);}
+  wall({...r2,a:[.25,9.59],b:[.25,.25],ops:[{...win(3.15,.8,1.15,1.0),shut1:-1},{...win(4.47,.7,1.3,.85),shut1:1},{...win(7.87,.8,1.15,1.0),shut1:-1,fold:1}]});
+  // demi-volets (volets brisés) des chambres du R-2 : 2 vantaux de 0,95 m pliés en deux, ouverts contre la façade SO
+  for(const x of [1.35,4.97,8.59])for(const[a,b,fe]of[[x-.495,x-.02,x-.495],[x+1.92,x+2.395,x+2.395]]){
+    bx(a,b,-.058,-.03,-5.58,-3.45,MAT.larchExt,0);bx(a+.005,b-.005,-.09,-.062,-5.57,-3.46,MAT.larchExt,0);
+    for(const zz of[-5.25,-3.85])bx(a+.03,b-.03,-.11,-.09,zz,zz+.12,MAT.larchExt,0);
+    for(const zz of[-5.36,-4.56,-3.8])bx(fe-.012,fe+.012,-.095,-.03,zz,zz+.08,MAT.black,0);}
   const r2i={lv:0,z0:Z2-.02,top:-3.25,floor:Z2,t:.1,int:pl};
   // cloisons du R-2 relevées sur le plan (portes coulissantes des salles d'eau côté chambres)
   wall({...r2i,a:[.5,3.66],b:[2.53,3.66],ops:[slide(.71,.76)]});                 // sde 1 → chambre 1
   wall({...r2i,a:[2.53,3.66],b:[2.53,5.27]});
   wall({...r2i,a:[.5,5.27],b:[2.53,5.27]});
-  wall({...r2i,a:[2.53,5.27],b:[4.04,5.27],ops:[door(.32,.85,2.04,1,0)]});      // dégagement → chambre 1
+  wall({...r2i,a:[2.53,5.27],b:[4.04,5.27],ops:[door(.02,.76,2.04,1,0)]});      // dégagement → chambre 1 (porte contre la sde, placard à côté : plan R-2)
   wall({...r2i,a:[4.04,.5],b:[4.04,5.27],int:MAT.larchInt});
   wall({...r2i,a:[4.04,3.66],b:[6.21,3.66],ops:[slide(.77,.76)]});               // sde 2 → chambre 2
   wall({...r2i,a:[6.21,3.66],b:[6.21,5.27]});
   wall({...r2i,a:[4.04,5.27],b:[6.21,5.27]});
-  wall({...r2i,a:[6.21,3.66],b:[7.74,3.66],ops:[door(.13,.86,2.04,1,1)]});      // hall → chambre 2
+  wall({...r2i,a:[6.21,3.66],b:[7.74,3.66],ops:[door(.06,.83,2.04,1,1)]});      // hall → chambre 2 (vantail ouvert contre le placard : plan R-2)
   wall({...r2i,a:[7.74,.5],b:[7.74,3.66],int:MAT.larchInt});
   wall({...r2i,a:[7.74,3.66],b:[7.74,5.45],ops:[door(.29,.85,2.04,1,1)]});      // hall → chambre 3
   wall({...r2i,a:[8.88,3.66],b:[11.31,3.66]});
@@ -1161,8 +1179,10 @@ function buildHouse(){
    cylAlong(7.85,.06,-.45,8.6,.06,frontU(8.6)-.05,.08,MAT.beam,3,4);}
   wall({...r1,a:[11.62,2.4],b:[11.62,6.8],top:-.15,ops:[win(.6,1.0,.5,1.65),win(3.2,1.0,.5,1.65)]});
   wall({...r1,a:[11.68,6.8],b:[11.68,11.0],top:-.15,t:.5,ext:st,ops:[pf(.7,1.9)]});   // chambre : double porte-fenêtre (face intérieure alignée sur le séjour : plus de tranche de pierre visible)
-  for(const[a,b]of[[6.7,7.46],[9.44,10.2]]){                                                    // volets bois ouverts (comme au R-2)
-    bx(11.96,12.0,a,b,Z1+.02,Z1+2.15,MAT.larchExt,1);for(const zz of[Z1+.35,Z1+1.75])bx(12.0,12.03,a+.05,b-.05,zz,zz+.12,MAT.larchExt,1);}
+  for(const[a,b,fe]of[[7.005,7.48,7.005],[9.42,9.895,9.895]]){                                  // demi-volets (volets brisés) pliés en deux, comme au R-2
+    bx(11.96,11.988,a,b,Z1+.02,Z1+2.15,MAT.larchExt,1);bx(11.992,12.02,a+.005,b-.005,Z1+.03,Z1+2.14,MAT.larchExt,1);
+    for(const zz of[Z1+.35,Z1+1.75])bx(12.02,12.04,a+.03,b-.03,zz,zz+.12,MAT.larchExt,1);
+    for(const zz of[Z1+.24,Z1+1.04,Z1+1.8])bx(11.96,12.025,fe-.012,fe+.012,zz,zz+.08,MAT.black,1);}
   wall({...r1,a:[11.62,11.0],b:[7.24,11.0],top:-.03,t:.5,ext:st,int:pl});   // mur du fond de la chambre parentale reculé d'1 m, arasé sous le dallage du parvis
   wall({...r1,a:[7.24,10.0],b:[7.24,11.0],top:-.31,t:.5,ext:li,int:pl});    // retour dans la chambre (côté dressing inchangé)
   wall({...r1,a:[7.24,11.03],b:[7.24,15.18],top:-.31,t:.5,ext:st,int:pl});      // départ derrière le parement de la chambre (pas de tranche de pierre visible)
@@ -1267,7 +1287,10 @@ function buildHouse(){
   railing(7.85,6.98,11.62,6.98,Z0,2);
   // murs de soutènement (enduit à pierres vues)
   wall({lv:9,a:[7.24,15.32],b:[12.72,15.32],z0:-.6,top:1.15,t:.3,int:st,floor:0});
-  for(let i=0;i<6;i++){const a0=i/6*Math.PI/2,a1=(i+1)/6*Math.PI/2,c=[11.1,15.32],R=1.62;
+  {const R=1.62,x=11.1+R;                                                                      // partie droite du mur courbe (allongement de la rampe)
+   wall({lv:9,a:[x,15.32],b:[x,15.32+RX],z0:-.6,t:.3,int:st,top:(X,Y)=>Math.max(1.15,rampS(rampNear(X+.38,Y)[1])+.08)});
+   for(let k=0;k<4;k++){const y0=15.32+k*RX/4,y1=y0+RX/4,zt=Math.max(1.15,rampS(rampNear(x+.38,(y0+y1)/2)[1])+.08);obox(x+.2,(y0+y1)/2,zt-.06,zt+.02,.48,RX/4+.02,0,MAT.stone,9);}}
+  for(let i=0;i<6;i++){const a0=i/6*Math.PI/2,a1=(i+1)/6*Math.PI/2,c=[11.1,15.32+RX],R=1.62;
     wall({lv:9,a:[c[0]+R*Math.cos(a0),c[1]+R*Math.sin(a0)],b:[c[0]+R*Math.cos(a1),c[1]+R*Math.sin(a1)],z0:-.6,t:.3,int:st,  // mur courbe : retient la rampe, arasé à son niveau
       top:(X,Y)=>{const dx=X-c[0],dy=Y-c[1],l=Math.hypot(dx,dy)||1;return Math.max(1.15,rampS(rampNear(c[0]+dx/l*2.0,c[1]+dy/l*2.0)[1])+.08);}});
     {const am=(a0+a1)/2,zt=Math.max(1.15,rampS(rampNear(c[0]+Math.cos(am)*2.0,c[1]+Math.sin(am)*2.0)[1])+.08);         // couvertine jusqu'au pavage
@@ -1285,7 +1308,7 @@ function buildHouse(){
   Lstair(Z2,Z1,0,true);
   Lstair(Z1,Z0,1,true);
   // mur de soutènement en pierre sous la rampe (PCMI 6)
-  for(let i=1;i<11;i++){const[a,b]=RPOLY[i],[c,d]=RPOLY[i+1];
+  for(let i=1;i<15;i++){const[a,b]=RPOLY[i],[c,d]=RPOLY[i+1];
     wall({lv:9,a:[a,b],b:[c,d],z0:-3.5,top:(X,Y)=>rampS(rampNear(X,Y)[1])+.04,t:.3,int:st,noColl:true});}
   wall({lv:9,a:[11.62,10.35],b:[13.02,10.35],z0:-3.3,top:.05,t:.3,int:st,noColl:true});   // mur de soutènement au bout du balcon du R-1
 
@@ -1511,7 +1534,9 @@ function decorate(){
   bx(.62,1.55,4.72,4.75,z+1.535,z+1.55,MAT.ledStrip,1);bx(2.35,2.9,4.72,4.75,z+1.535,z+1.55,MAT.ledStrip,1);bx(.66,.69,3.58,4.66,z+1.535,z+1.55,MAT.ledStrip,1);
   bx(.38,2.95,5.058,5.061,Z1,-.31,MAT.paintWhite,1);
   for(const zz of[z+1.4,z+1.8])bx(.38,.68,1.92,2.28,zz,zz+.05,MAT.oakRaw,1);
-  bx(2.9,3.75,3.15,5.01,z,z+.1,MAT.black,1);bx(2.92,3.73,3.17,5.01,z+.1,z+.88,MAT.oakRaw,1);bx(2.9,4.0,3.1,5.01,z+.88,z+.93,MAT.gres,1);
+  bx(2.9,3.75,3.15,5.01,z,z+.1,MAT.black,1);bx(2.92,3.73,3.17,5.01,z+.1,z+.88,MAT.oakRaw,1);bx(2.9,3.8,3.1,5.01,z+.88,z+.93,MAT.gres,1);bx(3.8,4.0,3.1,3.645,z+.88,z+.93,MAT.gres,1);bx(3.8,4.0,3.855,5.01,z+.88,z+.93,MAT.gres,1); // plan de travail découpé autour du poteau
+  // poteau de soutènement 18 × 18 cm à l'aplomb du bord du plancher de la chambre dortoir (RDC), angle côté salon de la presqu'île
+  bx(3.82,4.0,3.66,3.84,Z1,-.31,MAT.beam,1);COLL.push({ax:3.82,ay:3.75,ux:1,uy:0,s0:0,s1:.18,t:.18,zmin:Z1,zmax:-.31,lv:1});
   for(const y of[3.6,4.1,4.6])augustin(3.4,y,-.31,z+1.75,1);                                // 3 suspensions Jieldé Augustin 160 au-dessus du plan de travail
   // table rustique en chêne massif blanchi 3,00 × 1,10 m (modèle « table rustique manoir ») : plateau à embouts, pieds carrés, piètement en H
   {const x0=3.45,x1=6.45,y0=1.03,y1=2.13,ym=(y0+y1)/2,T=MAT.tmLeg;
@@ -1711,9 +1736,22 @@ function decorate(){
   nightstand(F(.9,.95,z2,1,0));nightstand(F(.9,3.25,z2,1,0));rug(2.75,3.85,1.0,3.2,z2,0,MAT.sheep);
   bed(F(5.17,1.9,z2,1,0),1.6,2.0,{throw:MAT.felt,duvet:MAT.wool,headH:1.0});                          // chambre 2 : tête contre le mur ouest (côté chambre 1)
   nightstand(F(4.35,.75,z2,1,0));
-  rug(6.25,7.4,1.0,2.8,z2,0,MAT.tartanG);
+  rug(6.0,7.05,1.0,2.8,z2,0,MAT.tartanG);
   bed(F(10.0,2.69,z2,0,0),1.6,2.0,{throw:MAT.tartanG,cush:MAT.woolGreen});                             // chambre 3, tête au mur de la salle d'eau
   nightstand(F(8.93,3.25,z2,0,0));nightstand(F(11.07,3.25,z2,0,0));rug(9.0,11.0,.6,1.6,z2,0,MAT.sheep);
+  // placards des chambres (plan R-2) : caisson toute hauteur, portes pleines en chêne miel, joints creux, boutons laiton
+  const placard=(x0,x1,y0,y1,face,n)=>{const zt=-3.27,ax=face==='x-'||face==='x+',L=ax?y1-y0:x1-x0,d=.022,gap=.008;
+    bx(x0,x1,y0,y1,z2,zt,MAT.sbFrame,0);
+    const fx=face==='x-'?x0:face==='x+'?x1:0,fy=face==='y-'?y0:face==='y+'?y1:0,sg=face.endsWith('-')?-1:1;
+    for(let i=0;i<n;i++){const a=(ax?y0:x0)+L*i/n+gap/2,b=(ax?y0:x0)+L*(i+1)/n-gap/2,m=[MAT.sbA,MAT.sbB][i%2];
+      if(ax){const e0=fx,e1=fx+sg*d;bx(Math.min(e0,e1),Math.max(e0,e1),a,b,z2+.09,zt-.06,m,0);sph(fx+sg*(d+.012),i%2?a+.05:b-.05,z2+1.1,.018,MAT.brass,0);}
+      else{const e0=fy,e1=fy+sg*d;bx(a,b,Math.min(e0,e1),Math.max(e0,e1),z2+.09,zt-.06,m,0);sph(i%2?a+.05:b-.05,fy+sg*(d+.012),z2+1.1,.018,MAT.brass,0);}}
+    if(ax)bx(Math.min(fx,fx+sg*.005),Math.max(fx,fx+sg*.005),y0,y1,z2,z2+.08,MAT.black,0);else bx(x0,x1,Math.min(fy,fy+sg*.005),Math.max(fy,fy+sg*.005),z2,z2+.08,MAT.black,0);
+    COLL.push(ax?{ax:fx,ay:y0,ux:0,uy:1,s0:0,s1:y1-y0,t:.05,zmin:z2,zmax:zt,lv:0}:{ax:x0,ay:fy,ux:1,uy:0,s0:0,s1:x1-x0,t:.05,zmin:z2,zmax:zt,lv:0});};
+  placard(3.37,3.99,3.86,5.22,'x-',2);      // chambre 1 : contre la cloison de la chambre 2, à côté de la porte (1,36 × 0,62 m)
+  placard(7.19,7.69,2.41,3.61,'x-',2);      // chambre 2 : contre la cloison de la chambre 3, la porte s'ouvre contre lui (1,20 × 0,50 m)
+  bx(7.42,7.69,2.12,2.39,z2,-3.25,MAT.plaster,0);                                   // gaine technique (plan R-2)
+  placard(8.0,8.88,4.8,5.4,'y-',2);         // chambre 3 : dans l'entrée, contre le mur du dégagement, jusqu'à la salle d'eau (0,88 × 0,60 m)
   // salles d'eau (portes vers les chambres)
   toilet(F(.91,4.55,z2,1,0));vanity(F(2.21,3.98,z2,3,0),.5,1);shower(1.55,2.48,4.4,5.22,z2,0,'x');          // salle d'eau 1 (plan)
   vanity(F(5.13,4.95,z2,0,0),.5,1);toilet(F(5.83,4.55,z2,3,0));shower(4.12,4.75,4.1,5.22,z2,0,'y0');           // salle d'eau 2
@@ -1980,7 +2018,7 @@ function buildDhommee(){
 }
 function buildSite(){
   // rampe d'accès pavée d'un seul tenant, pente 20 %
-  {const st=.1,x0=8.5,x1=20.5,y0=10.25,y1=20.45,nx=Math.ceil((x1-x0)/st),ny=Math.ceil((y1-y0)/st),pos=[],uv=[],idx=[],vid=new Map();
+  {const st=.1,x0=8.5,x1=20.5,y0=10.25,y1=25.3,nx=Math.ceil((x1-x0)/st),ny=Math.ceil((y1-y0)/st),pos=[],uv=[],idx=[],vid=new Map();
    const V=(i,j)=>{const k=i*10000+j;if(vid.has(k))return vid.get(k);const X=x0+i*st,Y=y0+j*st;pos.push(X,rampS(rampNear(X,Y)[1])+.03,-Y);uv.push(X,Y);vid.set(k,pos.length/3-1);return pos.length/3-1;};
    for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){if(!inPoly(x0+(i+.5)*st,y0+(j+.5)*st,RPOLY))continue;const a=V(i,j),b=V(i+1,j),c=V(i,j+1),d=V(i+1,j+1);idx.push(a,c,b,b,c,d);}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
@@ -1990,7 +2028,7 @@ function buildSite(){
   const fence=(pts)=>{for(let i=0;i<pts.length;i++){const[x,y,z]=pts[i];cyl(x,y,z-.3,z+1.05,.07,MAT.beam,9,8);
       if(i){const[a,b,c]=pts[i-1];for(const h of[.5,.95])cylAlong(a,b,c+h,x,y,z+h,.05,MAT.beam,9,6);}}
     for(let i=1;i<pts.length;i++){const[a,b]=pts[i-1],[x,y]=pts[i];const L=Math.hypot(x-a,y-b);COLL.push({ax:a,ay:b,ux:(x-a)/L,uy:(y-b)/L,s0:0,s1:L,t:.1,zmin:-10,zmax:10,lv:9});}};
-  {const P=[];for(let i=1;i<=11;i++){const[a,b]=RPOLY[i],[c,d]=RPOLY[i+1];const n=Math.max(1,Math.round(Math.hypot(c-a,d-b)/2));
+  {const P=[];for(let i=1;i<=14;i++){const[a,b]=RPOLY[i],[c,d]=RPOLY[i+1];const n=Math.max(1,Math.round(Math.hypot(c-a,d-b)/2));
      for(let k=(i===1?0:1);k<=n;k++){const x=a+(c-a)*k/n,y=b+(d-b)*k/n;P.push([x,y,rampS(rampNear(x,y)[1])]);}}
    fence(P);}
   // (le chemin du Passet réel est tracé d'après la BD TOPO)
@@ -2185,7 +2223,7 @@ const ROOMS=[
 ];
 const EXTRA_SPOTS=[
   {g:'Extérieur',n:"Parvis d'entrée",x:11.0,y:12.6,z:0,d:[-1,-.35]},
-  {g:'Extérieur',n:'Haut de la rampe',x:12.0,y:19.0,z:null,d:[0,-1]},
+  {g:'Extérieur',n:'Haut de la rampe',x:12.0,y:21.0,z:null,d:[0,-1]},
   {g:'Extérieur',n:'Jardin, face au chalet',x:5.5,y:-9.5,z:null,d:[0,1]},
   {g:'Extérieur',n:'Cour de la PAC',x:13.0,y:1.2,z:null,d:[-.3,1]},
 ];
