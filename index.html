@@ -1333,7 +1333,7 @@ function buildHouse(){
   // charpente : pannes, chevrons de rive, fermes, poteaux, aisseliers, contrefiches et garde-corps de la maquette Sema
   buildSemaTimber();
   // panneaux photovoltaïques (13 m²) — versant SE de la toiture avant
-  slope(ROOF.up,4.6,6.6,8.9,15.3,-.07,-.01,MAT.pv,3);                                   // panneaux solaires sur le toit du garage
+  slope(ROOF.fr,10.7,12.75,-1.2,4.8,-.07,-.01,MAT.pv,3);                                // panneaux solaires en bas du pan SE de la toiture avant (Bayrou), ~13 m²
   // fenêtre de toit 78/98
   slope(ROOF.mid,4.84,5.74,5.03,5.81,-.06,0,MAT.screen,3);   // position Sema (chevêtres)
   // souche de cheminée habillée (tronc de pyramide) + conduit
@@ -1577,7 +1577,8 @@ function decorate(){
      fl(MAT.flame,1,.45);fl(MAT.flameCore,.62,.35);}for(const dy of[-.35,-.15,.15,.35])cylAlong(10.98,(y0+y1)/2+dy,z+.52,11.25,(y0+y1)/2+dy*.6,z+.52,.05,MAT.logs,1,8);
    bx(10.88,xw,y0-.05,y1+.05,z+1.15,z+1.2,MAT.black,1);                                                    // tablier acier
    bx(10.62,xw,y0-.2,y1+.2,z+1.2,z+1.38,MAT.oakRaw,1);                                                     // linteau en chêne clair
-   bx(10.75,xw,y0-.1,y1+.1,z+1.38,frontU(10.75)+.05,MAT.oakRaw,1);                                         // hotte habillée de chêne clair
+   {const sh=new THREE.Shape([new THREE.Vector2(10.75,z+1.38),new THREE.Vector2(xw,z+1.38),new THREE.Vector2(xw,frontU(xw)),new THREE.Vector2(10.75,frontU(10.75))]);
+    const g=new THREE.ExtrudeGeometry(sh,{depth:y1-y0+.2,bevelEnabled:false});g.translate(0,0,-(y1+.1));addGeo(g,MAT.oakRaw,1);}   // hotte habillée de chêne clair, dessus suivant la pente du plafond
    bx(10.745,10.75,y0+.2,y1-.2,z+1.9,z+1.98,MAT.black,1);                                                  // fente noire
    {const x=10.5,y=6.3;bx(x-.32,x+.32,y-.22,y+.22,z,z+.2,MAT.woven,1);for(let k=0;k<3;k++)cylAlong(x-.25,y-.12+k*.12,z+.24+(k%2)*.05,x+.25,y-.12+k*.12,z+.24+(k%2)*.05,.06,MAT.logs,1,8);} // panier en osier et bûches
    cyl(11.1,6.75,z,z+.03,.16,MAT.walnut,1,16);cyl(11.1,6.75,z+.03,z+1.35,.035,MAT.walnut,1,10);cyl(11.1,6.75,z+1.35,z+1.65,.22,MAT.shade,1,20,.16);} // lampadaire pied bois (photo)
