@@ -1519,30 +1519,34 @@ function decorate(){
   /* ===== R-1 : grande pièce à vivre sous charpente ===== */
   const z=Z1;
   // cuisine en L le long de la façade NO et du mur de l'escalier, presqu'île avec tabourets (plan R-1)
-  bx(.6,1.25,.5,1.2,z,z+2.25,MAT.oakRaw,1);bx(1.25,1.265,.53,1.17,z+.06,z+2.22,MAT.oakRaw,1);   // colonne réfrigérateur intégré (70 cm)
-  bx(1.265,1.285,1.08,1.1,z+.9,z+1.6,MAT.steel,1);                                                  // poignée
-  bx(.6,1.22,1.2,1.9,z,z+.1,MAT.black,1);bx(.6,1.2,1.2,1.9,z+.1,z+.86,MAT.oakRaw,1);bx(.38,1.25,1.2,1.9,z+.86,z+.91,MAT.gres,1); // plan de travail prolongé jusqu'à la colonne
+  bx(.38,1.03,.5,1.2,z,z+2.25,MAT.oakRaw,1);bx(1.03,1.045,.53,1.17,z+.06,z+2.22,MAT.oakRaw,1);   // colonne réfrigérateur intégré (70 cm)
+  bx(1.045,1.065,1.08,1.1,z+.9,z+1.6,MAT.steel,1);                                                  // poignée
+  bx(.4,.98,1.2,1.9,z,z+.1,MAT.black,1);bx(.4,1.0,1.2,1.9,z+.1,z+.86,MAT.oakRaw,1);bx(.38,1.03,1.2,1.9,z+.86,z+.91,MAT.gres,1); // plan de travail prolongé jusqu'à la colonne
   bx(.38,.4,1.2,1.9,z+.91,z+1.0,MAT.gres,1);                                                        // crédence arasée sous l'appui de la fenêtre
-  bx(.6,1.22,1.9,4.45,z,z+.1,MAT.black,1);bx(.6,1.2,1.9,4.45,z+.1,z+.86,MAT.oakRaw,1);bx(.58,1.25,1.88,4.45,z+.86,z+.91,MAT.gres,1);
+  bx(.4,.98,1.9,4.45,z,z+.1,MAT.black,1);bx(.4,1.0,1.9,4.45,z+.1,z+.86,MAT.oakRaw,1);bx(.58,1.03,1.88,4.45,z+.86,z+.91,MAT.gres,1);   // plan de l'évier : 65 cm
   bx(.6,2.9,4.45,5.01,z,z+.1,MAT.black,1);bx(.6,2.9,4.47,5.01,z+.1,z+.86,MAT.oakRaw,1);bx(.38,2.9,4.42,5.06,z+.86,z+.91,MAT.gres,1);
-  bx(.72,1.1,2.5,3.2,z+.88,z+.92,MAT.steel,1);cylAlong(.66,2.85,z+.91,.66,2.85,z+1.25,.015,MAT.copper,1);cylAlong(.66,2.85,z+1.25,.88,2.85,z+1.25,.015,MAT.copper,1);
+  bx(.5,.88,2.5,3.2,z+.88,z+.92,MAT.steel,1);cylAlong(.45,2.85,z+.91,.45,2.85,z+1.25,.015,MAT.copper,1);cylAlong(.45,2.85,z+1.25,.65,2.85,z+1.25,.015,MAT.copper,1);
   bx(1.6,2.3,4.5,4.95,z+.91,z+.915,MAT.black,1);                                                     // plaque
   bx(.4,2.9,5.04,5.06,z+.91,z+1.55,MAT.gres,1);                                                   // crédence noire
-  for(let i=0;i<4;i++){const a=.62+i*.57;bx(a,a+.55,4.7,5.035,z+1.55,z+2.27,MAT.oakRaw,1);bx(a+.24,a+.31,4.69,4.7,z+1.58,z+1.62,MAT.black,1);} // meubles hauts
-  bx(.6,2.9,4.68,5.035,z+2.27,z+2.3,MAT.oakRaw,1);bx(1.6,2.3,4.7,5.03,z+1.5,z+1.55,MAT.steel,1);   // corniche, hotte intégrée
+  {const zA=z+1.55,zM=z+2.07,zC=-.31;   // meubles hauts en 2 rangs jusqu'au plafond : rang bas 35 cm de profondeur, rang haut 70 cm (= plan de travail)
+   for(let i=0;i<4;i++){const a=.62+i*.57;bx(a,a+.55,4.71,5.055,zA,zM-.01,MAT.oakRaw,1);bx(a+.24,a+.31,4.70,4.71,zA+.03,zA+.07,MAT.black,1);   // rang bas
+     bx(a,a+.55,4.36,5.055,zM,zC,MAT.oakRaw,1);bx(a+.24,a+.31,4.35,4.36,zM+.03,zM+.07,MAT.black,1);}                                       // rang haut
+   for(const[a,b]of[[3.55,4.1],[4.12,4.68]]){bx(.4,.75,a,b,zA,zM-.01,MAT.oakRaw,1);bx(.75,.76,(a+b)/2-.035,(a+b)/2+.035,zA+.03,zA+.07,MAT.black,1);}
+   for(const[a,b]of[[3.55,3.765],[3.905,4.68]]){bx(.4,1.1,a,b,zM,zC,MAT.oakRaw,1);bx(1.1,1.11,(a+b)/2-.035,(a+b)/2+.035,zM+.03,zM+.07,MAT.black,1);}}   // rang haut interrompu au droit de l'IPN
+  bx(1.6,2.3,4.71,5.05,z+1.5,z+1.55,MAT.steel,1);   // hotte intégrée sous le rang bas
   // côté fenêtre (mur NO) : meubles hauts à droite de la fenêtre et crédence noire de 30 cm le long du plan de travail
   bx(.38,.6,1.88,4.45,z+.86,z+.91,MAT.gres,1);                                                     // plan de travail jusqu'au mur
   bx(.38,.4,1.9,5.06,z+.91,z+1.0,MAT.gres,1);   // crédence du mur NO arasée à l'appui de la fenêtre (Z1+1,00)
-  for(let i=0;i<2;i++){const a=3.55+i*.57;bx(.4,.73,a,a+.55,z+1.55,z+2.27,MAT.oakRaw,1);bx(.73,.74,a+.24,a+.31,z+1.58,z+1.62,MAT.black,1);}
-  bx(.4,.75,3.55,4.68,z+2.27,z+2.3,MAT.oakRaw,1);
+
+
   // éclairage LED sous les meubles hauts + mur séparateur blanc côté cuisine
   bx(.62,1.55,4.72,4.75,z+1.535,z+1.55,MAT.ledStrip,1);bx(2.35,2.9,4.72,4.75,z+1.535,z+1.55,MAT.ledStrip,1);bx(.66,.69,3.58,4.66,z+1.535,z+1.55,MAT.ledStrip,1);
   bx(.38,2.95,5.058,5.061,Z1,-.31,MAT.paintWhite,1);
   for(const zz of[z+1.4,z+1.8])bx(.38,.68,1.92,2.28,zz,zz+.05,MAT.oakRaw,1);
-  bx(2.9,3.75,3.15,5.01,z,z+.1,MAT.black,1);bx(2.92,3.73,3.17,5.01,z+.1,z+.88,MAT.oakRaw,1);bx(2.9,3.8,3.1,5.01,z+.88,z+.93,MAT.gres,1);bx(3.8,4.0,3.1,3.645,z+.88,z+.93,MAT.gres,1);bx(3.8,4.0,3.855,5.01,z+.88,z+.93,MAT.gres,1); // plan de travail découpé autour du poteau
+  bx(2.9,3.65,3.15,5.01,z,z+.1,MAT.black,1);bx(2.92,3.68,3.17,5.01,z+.1,z+.88,MAT.oakRaw,1);bx(2.9,3.7,3.1,5.01,z+.88,z+.93,MAT.gres,1);   // presqu'île : plan de 80 cm // plan de travail découpé autour du poteau
   // poteau de soutènement 18 × 18 cm à l'aplomb du bord du plancher de la chambre dortoir (RDC), angle côté salon de la presqu'île
   bx(3.82,4.0,3.66,3.84,Z1,-.65,MAT.beam,1);COLL.push({ax:3.82,ay:3.75,ux:1,uy:0,s0:0,s1:.18,t:.18,zmin:Z1,zmax:-.65,lv:1});   // poteau d'une seule pièce sous l'IPN
-  for(const y of[3.6,4.1,4.6])augustin(3.4,y,-.31,z+1.75,1);                                // 3 suspensions Jieldé Augustin 160 au-dessus du plan de travail
+  for(const y of[3.6,4.1,4.6])augustin(3.3,y,-.31,z+1.75,1);                                // 3 suspensions Jieldé Augustin 160 au-dessus du plan de travail
   // table rustique en chêne massif blanchi 3,00 × 1,10 m (modèle « table rustique manoir ») : plateau à embouts, pieds carrés, piètement en H
   {const x0=3.45,x1=6.45,y0=1.03,y1=2.13,ym=(y0+y1)/2,T=MAT.tmLeg;
    bx(x0+.1,x1-.1,y0,y1,z+.7,z+.76,MAT.tmTop,1);bx(x0,x0+.1,y0,y1,z+.7,z+.76,MAT.tmLeg,1);bx(x1-.1,x1,y0,y1,z+.7,z+.76,MAT.tmLeg,1);   // plateau (photo) + embouts
@@ -1576,7 +1580,11 @@ function decorate(){
   // salon : cheminée d'après le chalet Aravet — longue banquette en granit gris le long du mur du fond (avec niche à bûches),
   // foyer vitré à cadre acier noir posé sur la banquette, hotte habillée de vieux bois vertical avec fente noire
   {const xw=11.43,y0=4.05,y1=4.95,G=MAT.graniteG;
-   bx(10.58,xw,2.5,6.84,z,z+.42,MAT.socle,1);                                                             // socle monolithe en granit brut (photo) sur toute la largeur du mur
+   {const n0=2.85,n1=3.8,nb=z+.06,nt=z+.36,nx=11.2;   // socle granit sur toute la largeur, niche à bûches à droite du foyer
+    bx(10.58,xw,2.5,6.84,z,nb,MAT.socle,1);bx(10.58,xw,2.5,6.84,nt,z+.42,MAT.socle,1);
+    bx(10.58,xw,2.5,n0,nb,nt,MAT.socle,1);bx(10.58,xw,n1,6.84,nb,nt,MAT.socle,1);bx(nx,xw,n0,n1,nb,nt,MAT.socle,1);
+    for(let r=0;r<3;r++)for(let k=0;k<(r==2?6:7);k++){const yy=n0+.09+k*.128+(r==2?.064:0)+(r%2)*.0,zz=nb+.055+r*.095;cylAlong(10.64,yy,zz,nx-.01,yy,zz,.05+((k*7+r*3)%4)*.003,MAT.logs,1,8);}}
+                                                             // socle monolithe en granit brut (photo) sur toute la largeur du mur
    bx(10.9,xw,y0,y1,z+.42,z+.47,MAT.black,1);                                                              // sole du foyer
    bx(10.88,10.92,y0,y0+.05,z+.47,z+1.2,MAT.black,1);bx(10.88,10.92,y1-.05,y1,z+.47,z+1.2,MAT.black,1);   // cadre acier
    bx(10.89,10.91,y0+.05,y1-.05,z+.47,z+1.15,MAT.glass,1);bx(11.2,xw,y0+.05,y1-.05,z+.47,z+1.15,MAT.black,1);
@@ -1588,8 +1596,7 @@ function decorate(){
    {const sh=new THREE.Shape([new THREE.Vector2(10.75,z+1.38),new THREE.Vector2(xw,z+1.38),new THREE.Vector2(xw,frontU(xw)),new THREE.Vector2(10.75,frontU(10.75))]);
     const g=new THREE.ExtrudeGeometry(sh,{depth:y1-y0+.2,bevelEnabled:false});g.translate(0,0,-(y1+.1));addGeo(g,MAT.oakRaw,1);}   // hotte habillée de chêne clair, dessus suivant la pente du plafond
    bx(10.745,10.75,y0+.2,y1-.2,z+1.9,z+1.98,MAT.black,1);                                                  // fente noire
-   {const x=11.0,y=6.1,zs=z+.42;bx(x-.32,x+.32,y-.22,y+.22,zs,zs+.2,MAT.woven,1);for(let k=0;k<3;k++)cylAlong(x-.25,y-.12+k*.12,zs+.24+(k%2)*.05,x+.25,y-.12+k*.12,zs+.24+(k%2)*.05,.06,MAT.logs,1,8);} // panier en osier et bûches
-   cyl(11.1,6.6,z+.42,z+.45,.16,MAT.walnut,1,16);cyl(11.1,6.6,z+.45,z+1.35,.035,MAT.walnut,1,10);cyl(11.1,6.6,z+1.35,z+1.65,.22,MAT.shade,1,20,.16);} // lampadaire pied bois (photo)
+  }
   // rideaux de lin sur la grande baie
   for(const[a,b]of[[1.5,1.8],[6.62,6.92]])for(let k=0;k<4;k++){const x=a+k*(b-a)/4;bx(x,x+(b-a)/4,.4+(k%2)*.04,.46+(k%2)*.04,Z1+.01,Z1+2.3,MAT.linenC,1);}
   bx(1.45,6.97,.42,.45,Z1+2.3,Z1+2.33,MAT.black,1);
