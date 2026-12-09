@@ -693,6 +693,7 @@ mat('berberis',{color:0x5e2a26,roughness:1});
 mat('holly',{color:0x1f3d26,roughness:.6});
 mat('glass',{color:0x6f7d84,roughness:.03,metalness:.3,transparent:true,opacity:.34,depthWrite:false,side:THREE.DoubleSide});
 mat('bulb',{color:0xfff3dc,emissive:0xffc77a,emissiveIntensity:2});
+mat('smokeMet',{color:0x3a3638,metalness:.85,roughness:.12,side:THREE.DoubleSide});   // Kartell Cindy fumé métallisé
 mat('shade',{color:0xf3e6cf,emissive:0xffb766,emissiveIntensity:.6,roughness:1,side:THREE.DoubleSide});
 mat('fire',{color:0xff8a2a,emissive:0xff6a10,emissiveIntensity:4});
 {const f=(n,c,o)=>{const m=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});m.name=n;MAT[n]=m;};f('flame',0xff6a18,.75);f('flameCore',0xffd27a,.85);}
@@ -1619,6 +1620,12 @@ function decorate(){
      let zz=zb+rl;while(zz<zt-rl-.01){const hh=Math.min(zt-rl-zz,[.07,.09,.12,.06,.1,.08][Math.floor(R()*6)]);
        bx(xd+.007,xd+.016,a+st,b-st,zz,zz+hh,M[Math.floor(R()*3)],1);zz+=hh;}}                                    // panneau plein en lamelles horizontales
   }
+  // 2 lampes Kartell Cindy (h 42 cm, abat-jour Ø 24 cm en bas), fumé métallisé, aux deux bouts de l'enfilade
+  {const cindy=(x,y,zb)=>{const lathe=(pts,seg=40)=>{const g=new THREE.LatheGeometry(pts.map(q=>new THREE.Vector2(q[0],q[1])),seg);g.translate(x,zb,-y);addGeo(g,MAT.smokeMet,1);};
+     lathe([[0,0],[.07,0],[.092,.02],[.1,.05],[.095,.08],[.075,.105],[.045,.122],[.028,.135],[.026,.17],[0,.17]]);   // pied galbé et col
+     lathe([[.12,.17],[.0855,.42],[0,.42]]);                                                                       // abat-jour conique
+     sph(x,y,zb+.22,.035,MAT.bulb,1,1,1,1,2);};
+   for(const y of[3.68,5.78])cindy(7.065,y,z+.8);}
   sofa(F(9.27,6.45,z,0,1),2.0,.95,MAT.tissuGris);                                                        // canapé contre le mur, arrêté avant le socle de la cheminée
   bx(8.645,9.895,6.855,6.9,z+1.125,z+2.375,MAT.black,1);bx(8.67,9.87,6.85,6.855,z+1.15,z+2.35,MAT.jodibona,1);   // tableau de Jo Di Bona 125 × 125 cm caisse américaine noire comprise
   // « Ni fait ni à faire » de Jo Di Bona, 70 × 82 cm cadre chêne clair compris, entre la bibliothèque et le grand Jo Di Bona, centré à hauteur des deux autres
