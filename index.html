@@ -238,6 +238,10 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {Sky} from 'three/addons/objects/Sky.js';
 import {RoomEnvironment} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js';   // version r160 conservée : éclairage d'ambiance doux sur lequel les matériaux sont réglés (r163+ = lampe 900 cd, bien plus claire)
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 
 /* =====================================================================
    Repère local du projet (mètres) :
@@ -435,6 +439,7 @@ const T={
   paving:tex(cnv(512,(g,S)=>drawPaving(g,S,{meters:2.4,hmin:.35,hmax:.6,wmin:.4,wmax:.9,sat:6,lit:52,joint:3,seed:5})),2.4),
   tilesFloor:tex(cnv(512,(g,S)=>drawPaving(g,S,{meters:1.8,hmin:.6,hmax:.6,wmin:.6,wmax:.6,sat:4,lit:58,joint:2,seed:6})),1.8),
   roof:tex(cnv(512,(g,S)=>drawTiles(g,S,{rows:10,cols:7,hue:215,sat:7,lit:34,vary:9,seed:3})),1.2),
+  roofP:tex(cnv(512,(g,S)=>drawTiles(g,S,{rows:10,cols:7,hue:24,sat:9,lit:20,vary:6,seed:5})),1.2),   // Poli'ahu : tuiles plates brun anthracite (vues Chalets Bayrou)
   plaster:tex(cnv(512,(g,S)=>drawPlaster(g,S,{c:[40,30,90],seed:2})),2.5),
   enduit:tex(cnv(512,(g,S)=>drawPlaster(g,S,{c:[38,40,80],seed:3})),2.5),
   concrete:tex(cnv(512,(g,S)=>drawSpeckle(g,S,{c:[35,6,60],n:9000,v:24,r:1.6,seed:4})),2),
@@ -640,6 +645,8 @@ mat('stone',{map:rockTex('rockC',true),normalMap:rockTex('rockN',false),normalSc
 mat('paving',{map:T.paving,roughness:.85});
 mat('tileF',{map:T.tilesFloor,roughness:.5});
 mat('roof',{map:T.roof,roughness:.7});
+mat('roofP',{map:T.roofP,roughness:.62});
+mat('flue',{color:0x5b5c5e,roughness:.55,metalness:.35});   // coffrage du conduit (gris anthracite)
 mat('snowRoof',{color:0xf4f7fb,roughness:.95});
 mat('plaster',{map:T.plaster,roughness:.95});
 mat('enduit',{map:T.enduit,roughness:.95});
@@ -929,7 +936,7 @@ function roof(R,xa,xb,y0,y1,opt={}){
 }
 function roofSide(R,xf,xt,y0,y1,opt){
   const side=Math.sign(xt-R.xr);
-  slope(R,xf,xt,y0,y1,0,.045,MAT.roof,3);roofTopParts.push(parts.length-1);
+  slope(R,xf,xt,y0,y1,0,.045,MAT.roofP,3);roofTopParts.push(parts.length-1);
   slope(R,xf,xt,y0,y1,.045,TP,MAT.ceil,3);
   // chevrons apparents (entraxe 60), posés sur les pannes de la charpente Sema
   for(let y=y0+.25;y<y1-.1;y+=.6)slope(R,xf,xt,y-.04,y+.04,TP,TP+.125,MAT.beam,3);
@@ -940,7 +947,7 @@ function roofSide(R,xf,xt,y0,y1,opt){
   const he=rH(R.xr,R.hr,xt);
   bx(xt-side*.0-.025,xt+.025,y0,y1,he-TP-.14,he+.02,MAT.larchExt,3);
   const g=new THREE.CylinderGeometry(.075,.075,y1-y0,10);g.rotateX(Math.PI/2);g.translate(xt+side*.09,he-.14,-(y0+y1)/2);addGeo(g,MAT.zinc,3);
-  const xs=xt-side*.55,hs=rH(R.xr,R.hr,xs);
+  const xs=xt-side*(side>0&&opt.sgE?opt.sgE:.55),hs=rH(R.xr,R.hr,xs);
   const g2=new THREE.CylinderGeometry(.018,.018,y1-y0-.2,6);g2.rotateX(Math.PI/2);g2.translate(xs,hs+.09,-(y0+y1)/2);addGeo(g2,MAT.zinc,3);
   const g3=new THREE.CylinderGeometry(.018,.018,y1-y0-.2,6);g3.rotateX(Math.PI/2);g3.translate(xs,hs+.16,-(y0+y1)/2);addGeo(g3,MAT.zinc,3);
 }
@@ -1331,8 +1338,8 @@ function buildHouse(){
   roof(ROOF.up,-.69,8.70,6.09,16.01);
   roof(ROOF.mid,-.69,3.51,2.82,7.05,{noPurlin:true});
   roofSide(ROOF.mid,3.51,6.81,2.82,7.05,{noEave:true});   // versant SE de la toiture intermédiaire : même plan que le versant SE avant (maquette Sema), arrêté au faîtage avant
-  roof(ROOF.fr,-1.29,13.05,-1.74,4.30,{yb1:6.95});
-  roofSide(ROOF.fr,11.62,13.05,6.95,10.39,{});
+  roof(ROOF.fr,-1.29,13.05,-1.74,4.30,{yb1:6.95,sgE:1.4});
+  roofSide(ROOF.fr,11.62,13.05,6.95,10.39,{sgE:1.4});
   // charpente : pannes, chevrons de rive, fermes, poteaux, aisseliers, contrefiches et garde-corps de la maquette Sema
   buildSemaTimber();
   // IPN 300 noirs (R-1) : poutre au-dessus de la cuisine portée par le poteau, reprise par l'IPN en limite du salon
@@ -1342,13 +1349,14 @@ function buildHouse(){
    ipn(.31,7.64,3.75,3.875,-.31);         // IPN de la cuisine au bord du plafond (aile au nu du plancher RDC, Y 3,75), côté opposé à la verrière
    ipn(7.64,7.765,2.37,6.69,-.31);}        // IPN en limite du salon (axe X 7,70)
   // panneaux photovoltaïques (13 m²) — versant SE de la toiture avant
-  slope(ROOF.fr,10.7,12.75,-1.2,4.8,-.07,-.01,MAT.pv,3);                                // panneaux solaires en bas du pan SE de la toiture avant (Bayrou), ~13 m²
+  slope(ROOF.fr,11.8,12.93,-.43,10.02,-.07,-.01,MAT.pv,3);                              // panneaux solaires : bande d'un rang le long de l'égout SE (maquette Sema / Bayrou), ~13 m²
   // fenêtre de toit 78/98
   slope(ROOF.mid,4.84,5.74,5.03,5.81,-.06,0,MAT.screen,3);   // position Sema (chevêtres)
   // souche de cheminée habillée (tronc de pyramide) + conduit
-  {const x=8.9,y=4.9,zb=rH(6.81,2.07,x)-.3,zt=3.03;const g=new THREE.CylinderGeometry(.4,1.0,zt-zb,4);g.rotateY(Math.PI/4);g.translate(x,(zb+zt)/2,-y);const gf=g.toNonIndexed();gf.computeVertexNormals();addGeo(gf,MAT.zincL,3);
-    bx(x-.45,x+.45,y-.45,y+.45,zt,zt+.05,MAT.zinc,3);for(const[a,b]of[[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]])bx(x+a-.025,x+a+.025,y+b-.025,y+b+.025,zt+.05,zt+.3,MAT.zinc,3);
-    bx(x-.5,x+.5,y-.5,y+.5,zt+.3,zt+.36,MAT.zinc,3);}
+  // conduit de cheminée (maquette Sema) : coffrage 50 × 50 cm gris anthracite à l'aplomb du foyer du salon, chapeau 60 × 60 cm à +2,47
+  {const x0=10.58,x1=11.08,y0=4.255,y1=4.755,zb=rH(6.81,2.07,x0)-.3,zt=2.47;
+   bx(x0,x1,y0,y1,zb,zt,MAT.flue,3);bx(x0-.05,x1+.05,y0-.05,y1+.05,zt,zt+.1,MAT.flue,3);
+   cyl((x0+x1)/2,(y0+y1)/2,zt+.1,zt+.16,.17,MAT.zinc,3,16);}
   // descentes d'eaux pluviales (zinc)
   for(const[x,y,z0,z1]of[[-.08,-.05,-8,-1.0],[12.95,10.05,-5.8,-.4],[-.98,7.2,null,3.25],[8.8,6.2,0,2.9],[-.98,15.9,0,3.25]])cyl(x,y,z0??H(x,y)-.1,z1,.045,MAT.zinc,9,8);
 }
@@ -1545,7 +1553,6 @@ function decorate(){
   // éclairage LED sous les meubles hauts + mur séparateur blanc côté cuisine
   bx(.62,1.55,4.72,4.75,z+1.535,z+1.55,MAT.ledStrip,1);
   bx(.38,2.95,5.058,5.061,Z1,-.31,MAT.paintWhite,1);
-  for(const zz of[z+1.4,z+1.8])bx(.38,.68,1.92,2.28,zz,zz+.05,MAT.oakRaw,1);
   bx(2.9,3.77,3.15,5.01,z,z+.1,MAT.black,1);bx(2.92,3.8,3.17,5.01,z+.1,z+.88,MAT.oakRaw,1);bx(2.9,3.82,3.1,5.01,z+.88,z+.93,MAT.gres,1);   // presqu'île : plan élargi jusqu'au poteau // plan de travail découpé autour du poteau
   // poteau de soutènement 18 × 18 cm à l'aplomb du bord du plancher de la chambre dortoir (RDC), angle côté salon de la presqu'île
   bx(3.82,4.0,3.7225,3.9025,Z1,-.61,MAT.beam,1);COLL.push({ax:3.82,ay:3.8125,ux:1,uy:0,s0:0,s1:.18,t:.18,zmin:Z1,zmax:-.61,lv:1});   // poteau d'une seule pièce sous l'IPN
@@ -2201,7 +2208,7 @@ function finalize(){
     const merged=mergeGeometries(G.geos,false);if(!merged){console.warn('merge fail',G.mat.name);continue;}
     const m=new THREE.Mesh(merged,G.mat);m.castShadow=G.cast;m.receiveShadow=true;m.userData.lv=G.lv;
     if(G.mat===MAT.glass)m.renderOrder=2;
-    scene.add(m);LEVEL_MESHES.push(m);if(G.mat===MAT.roof&&(G.lv===3||G.lv===8))ROOF_TILE_MESHES.push(m);}
+    scene.add(m);LEVEL_MESHES.push(m);if((G.mat===MAT.roof||G.mat===MAT.roofP)&&(G.lv===3||G.lv===8)){m.userData.roofMat=G.mat;ROOF_TILE_MESHES.push(m);}}
   parts.length=0;
 }
 
@@ -2266,7 +2273,7 @@ let CLOUDS;{const W=LIGHT?512:1024,H=W/2,c=document.createElement('canvas');c.wi
   const geo=new THREE.SphereGeometry(20000,64,24,0,Math.PI*2,0,Math.PI*.5);
   CLOUDS=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,fog:false,toneMapped:false,side:THREE.BackSide}));CLOUDS.renderOrder=-1;scene.add(CLOUDS);}
 const sun=new THREE.DirectionalLight(0xfff2e0,3.2);sun.castShadow=true;
-sun.shadow.mapSize.set(TABLET?1024:2048,TABLET?1024:2048);const sc=sun.shadow.camera;sc.left=-26;sc.right=26;sc.top=26;sc.bottom=-26;sc.near=1;sc.far=200;
+sun.shadow.mapSize.set(TABLET?2048:4096,TABLET?2048:4096);sun.shadow.radius=TABLET?2:2.5;const sc=sun.shadow.camera;sc.left=-26;sc.right=26;sc.top=26;sc.bottom=-26;sc.near=1;sc.far=200;
 sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;
 sun.target.position.set(6,-2,-7);scene.add(sun,sun.target);
 const hemi=new THREE.HemisphereLight(0xcfe3ff,0x6b5a3e,.55);scene.add(hemi);
@@ -2323,7 +2330,7 @@ function updateSun(){
 }
 function setSnow(on){
   colorTerrain(on);
-  for(const m of ROOF_TILE_MESHES)m.material=on?MAT.snowRoof:MAT.roof;
+  for(const m of ROOF_TILE_MESHES)m.material=on?MAT.snowRoof:m.userData.roofMat;
   for(const m of VILLAGE_ROOFS)m.material=on?MAT.snowRoof:MAT.villageRoof;
   MAT.deck.color.set(on?0xffffff:0xffffff);
 }
@@ -2524,10 +2531,27 @@ function loop(now){
   if(fireLight)fireLight.intensity=fireLight.userData.base*(.6+.9*NIGHT)*(.85+.3*Math.sin(now*.013)*Math.sin(now*.0071+1));
   updateLabels();updateCompass();
   mapT+=dt;if(mapT>.1){mapT=0;drawMap();if(MODE==='walk')updateHUD();}
-  renderer.render(scene,camera);
+  draw();
   requestAnimationFrame(loop);
 }
-const onResize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);};
+const onResize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(innerWidth,innerHeight);}};
+/* ---------------- post-traitement (ordinateur) : occlusion ambiante GTAO + sortie tone mapping ---------------- */
+// ombres de contact dans les angles, sous les meubles, sous les débords et entre les pièces de charpente ; désactivé en mode léger et sur tablette
+const HQ=!LIGHT&&!TABLET;let composer=null,gtao=null;
+function buildComposer(){
+  if(!HQ)return;
+  const pr=renderer.getPixelRatio(),rt=new THREE.WebGLRenderTarget(innerWidth*pr,innerHeight*pr,{type:THREE.HalfFloatType,samples:4});
+  composer=new EffectComposer(renderer,rt);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);
+  composer.addPass(new RenderPass(scene,camera));
+  gtao=new GTAOPass(scene,camera,innerWidth,innerHeight);
+  const ov=gtao._overrideVisibility.bind(gtao);                                   // vitrages, nuages et transparents : ignorés par l'AO
+  gtao._overrideVisibility=function(){ov();const cache=this._visibilityCache;this.scene.traverse(o=>{if(o.isMesh&&o.visible&&o.material&&(o.material.transparent||o.material.userData.noAO)){o.visible=false;cache.push(o);}});};
+  gtao.updateGtaoMaterial({radius:.45,distanceExponent:1.6,thickness:1.2,scale:1.1,samples:16,distanceFallOff:1,screenSpaceRadius:false});
+  gtao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:5,rings:2,samples:16});
+  gtao.blendIntensity=.85;
+  composer.addPass(gtao);composer.addPass(new OutputPass());
+}
+function draw(){if(composer)composer.render();else renderer.render(scene,camera);}
 addEventListener('resize',onResize);addEventListener('orientationchange',()=>setTimeout(onResize,250));if(window.visualViewport)visualViewport.addEventListener('resize',onResize);
 
 /* ---------------- construction ---------------- */
@@ -2537,9 +2561,9 @@ setTimeout(async()=>{
     buildTerrain();buildHouse();decorate();buildDhommee();buildSite();finalize();bakeCover();buildVillage();buildParcel();buildLights();buildStars();
     camera.position.copy(L3(...VIEWS.sw.p));controls.target.copy(L3(...VIEWS.sw.t));
     player.yaw=Math.atan2(1,-.35);
-    updateSun();applyCut(3);controls.update();
+    buildComposer();updateSun();applyCut(3);controls.update();
     $('#load').style.display='none';
-    window.chalet={renderer,exportGLB,COLL,WALK,scene,GEO,natural,Hbase,camera,controls,teleport,player,goView,setMode,L3,applyCut,render:()=>{if(MODE==='walk')stepWalk(.016);else controls.update();renderer.render(scene,camera);},keys,step:n=>{for(let i=0;i<n;i++)stepWalk(.016);return[player.X,player.Y,player.feet].map(v=>v.toFixed(2)).join(',');}};
+    window.chalet={renderer,exportGLB,COLL,WALK,scene,GEO,natural,Hbase,camera,controls,teleport,player,goView,setMode,L3,applyCut,render:()=>{if(MODE==='walk')stepWalk(.016);else controls.update();draw();},get composer(){return composer},get gtao(){return gtao},keys,step:n=>{for(let i=0;i<n;i++)stepWalk(.016);return[player.X,player.Y,player.feet].map(v=>v.toFixed(2)).join(',');}};
     requestAnimationFrame(loop);
   }catch(err){console.error(err);$('#load').innerHTML='Erreur de construction<small>'+err.message+'</small>';}
 },40);
