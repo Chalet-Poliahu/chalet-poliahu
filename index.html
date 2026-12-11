@@ -439,7 +439,7 @@ const T={
   paving:tex(cnv(512,(g,S)=>drawPaving(g,S,{meters:2.4,hmin:.35,hmax:.6,wmin:.4,wmax:.9,sat:6,lit:52,joint:3,seed:5})),2.4),
   tilesFloor:tex(cnv(512,(g,S)=>drawPaving(g,S,{meters:1.8,hmin:.6,hmax:.6,wmin:.6,wmax:.6,sat:4,lit:58,joint:2,seed:6})),1.8),
   roof:tex(cnv(512,(g,S)=>drawTiles(g,S,{rows:10,cols:7,hue:215,sat:7,lit:34,vary:9,seed:3})),1.2),
-  roofP:tex(cnv(512,(g,S)=>drawTiles(g,S,{rows:10,cols:7,hue:24,sat:9,lit:20,vary:6,seed:5})),1.2),   // Poli'ahu : tuiles plates brun anthracite (vues Chalets Bayrou)
+  roofP:tex(cnv(512,(g,S)=>drawTiles(g,S,{rows:4,cols:5,hue:212,sat:6,lit:31,vary:4,seed:5})),1.0),    // Poli'ahu : tuile terre cuite plate Edilians HP 17 Huguenot, teinte Ardoisé — module visible 20,4 cm × pureau ~25 cm, joints croisés
   plaster:tex(cnv(512,(g,S)=>drawPlaster(g,S,{c:[40,30,90],seed:2})),2.5),
   enduit:tex(cnv(512,(g,S)=>drawPlaster(g,S,{c:[38,40,80],seed:3})),2.5),
   concrete:tex(cnv(512,(g,S)=>drawSpeckle(g,S,{c:[35,6,60],n:9000,v:24,r:1.6,seed:4})),2),
@@ -645,8 +645,7 @@ mat('stone',{map:rockTex('rockC',true),normalMap:rockTex('rockN',false),normalSc
 mat('paving',{map:T.paving,roughness:.85});
 mat('tileF',{map:T.tilesFloor,roughness:.5});
 mat('roof',{map:T.roof,roughness:.7});
-mat('roofP',{map:T.roofP,roughness:.62});
-mat('flue',{color:0x5b5c5e,roughness:.55,metalness:.35});   // coffrage du conduit (gris anthracite)
+mat('roofP',{map:T.roofP,roughness:.6});
 mat('snowRoof',{color:0xf4f7fb,roughness:.95});
 mat('plaster',{map:T.plaster,roughness:.95});
 mat('enduit',{map:T.enduit,roughness:.95});
@@ -1353,10 +1352,10 @@ function buildHouse(){
   // fenêtre de toit 78/98
   slope(ROOF.mid,4.84,5.74,5.03,5.81,-.06,0,MAT.screen,3);   // position Sema (chevêtres)
   // souche de cheminée habillée (tronc de pyramide) + conduit
-  // conduit de cheminée (maquette Sema) : coffrage 50 × 50 cm gris anthracite à l'aplomb du foyer du salon, chapeau 60 × 60 cm à +2,47
-  {const x0=10.58,x1=11.08,y0=4.255,y1=4.755,zb=rH(6.81,2.07,x0)-.3,zt=2.47;
-   bx(x0,x1,y0,y1,zb,zt,MAT.flue,3);bx(x0-.05,x1+.05,y0-.05,y1+.05,zt,zt+.1,MAT.flue,3);
-   cyl((x0+x1)/2,(y0+y1)/2,zt+.1,zt+.16,.17,MAT.zinc,3,16);}
+  // souche de cheminée : hotte pyramidale zinc, recentrée sur le conduit Sema (à l'aplomb du foyer du salon), sommet du conduit à +2,47
+  {const x=10.83,y=4.505,zb=rH(6.81,2.07,x)-.3,zt=2.47;const g=new THREE.CylinderGeometry(.4,1.0,zt-zb,4);g.rotateY(Math.PI/4);g.translate(x,(zb+zt)/2,-y);const gf=g.toNonIndexed();gf.computeVertexNormals();addGeo(gf,MAT.zincL,3);
+    bx(x-.45,x+.45,y-.45,y+.45,zt,zt+.05,MAT.zinc,3);for(const[a,b]of[[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]])bx(x+a-.025,x+a+.025,y+b-.025,y+b+.025,zt+.05,zt+.3,MAT.zinc,3);
+    bx(x-.5,x+.5,y-.5,y+.5,zt+.3,zt+.36,MAT.zinc,3);}
   // descentes d'eaux pluviales (zinc)
   for(const[x,y,z0,z1]of[[-.08,-.05,-8,-1.0],[12.95,10.05,-5.8,-.4],[-.98,7.2,null,3.25],[8.8,6.2,0,2.9],[-.98,15.9,0,3.25]])cyl(x,y,z0??H(x,y)-.1,z1,.045,MAT.zinc,9,8);
 }
