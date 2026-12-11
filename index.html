@@ -230,13 +230,13 @@ window.addEventListener('unhandledrejection',e=>{const L=document.getElementById
 setTimeout(()=>{const L=document.getElementById('load');if(L&&L.style.display!=='none'&&!/Erreur/.test(L.textContent))L.innerHTML+='<small style="margin-top:10px">Le chargement est long : vérifiez la connexion Internet (la bibliothèque 3D est chargée en ligne) ou cochez le mode léger en ajoutant ?leger à l’adresse.</small>';},45000);
 </script>
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}
 </script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {Sky} from 'three/addons/objects/Sky.js';
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoomEnvironment} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js';   // version r160 conservée : éclairage d'ambiance doux sur lequel les matériaux sont réglés (r163+ = lampe 900 cd, bien plus claire)
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* =====================================================================
@@ -269,7 +269,7 @@ renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();
   const a=document.getElementById('goLight');if(a)a.onclick=ev=>{ev.preventDefault();try{localStorage.setItem('chaletLeger','1')}catch(e){}location.reload();};});
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=!LIGHT;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.type=THREE.PCFShadowMap;   // r182+ : PCF filtré (PCFSoftShadowMap supprimé)
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=0.62;
 const ANISO=Math.min(8,renderer.capabilities.getMaxAnisotropy());
