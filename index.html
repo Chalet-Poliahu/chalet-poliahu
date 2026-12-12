@@ -2320,7 +2320,7 @@ function updateSun(){
   sun.intensity=3.4*smooth(-.02,.15,el);
   hemi.intensity=.12+.5*day;hemi.color.setHSL(.6,.5,.55+.25*day);
   renderer.toneMappingExposure=mix(.95,.6,day);
-  for(const m of Object.values(MAT))m.envMapIntensity=.12+.6*day;
+  scene.environmentIntensity=.12+.6*day;                                    // three r163+ : l'environnement de la scène suit scene.environmentIntensity (envMapIntensity des matériaux ignoré)
   scene.fog.color.setHSL(.6,.35*day+.1,.08+.68*day-warm*.1);
   for(const l of LIGHTS)l.intensity=l.userData.base*(l.userData.ext?NIGHT:(.22+.9*NIGHT));
   MAT.bulb.emissiveIntensity=.6+3*NIGHT;MAT.shade.emissiveIntensity=.2+1.4*NIGHT;MAT.lantern.emissiveIntensity=.2+3*NIGHT;
