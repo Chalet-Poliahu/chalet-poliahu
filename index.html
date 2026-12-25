@@ -1171,7 +1171,7 @@ function buildHouse(){
 
   /* ----- R-2 : murs béton, parement enduit à pierres vues ----- */
   const r2={lv:0,z0:-8.8,top:-3.25,floor:Z2,t:.5,ext:st,int:pl};
-  wall({...r2,a:[.25,.25],b:[11.56,.25],ops:[pf(1.08,1.7),pf(4.78,1.7),pf(8.48,1.7)]});
+  wall({...r2,a:[.25,.25],b:[11.56,.25],ops:[1.08,4.78,8.48].map(s=>({...pf(s,1.7),bt:2}))});   // chambres 1 à 3 : 2 vantaux à la française (menuiseries -201 à -203)
   wall({...r2,a:[11.56,.25],b:[11.56,11.16],ops:[{...win(.34,.8,1.15,1.0),shut1:1,fold:1},win(3.71,.7,1.3,.85),{...pf(5.42,.8),bt:1}]});
   {const y0=5.67,y1=6.47,X=11.81;bx(X,X+.035,y0-.15,y0+.004,Z2-.02,Z2+2.146,MAT.larchExt,0);bx(X,X+.035,y1-.004,y1+.15,Z2-.02,Z2+2.146,MAT.larchExt,0);bx(X,X+.035,y0-.15,y1+.15,Z2+2.146,Z2+2.3,MAT.larchExt,0); // encadrement
    bx(11.56,X+.035,y0,y1,Z2-.03,Z2,MAT.larchExt,0);bx(11.766,X,y0,y0+.004,Z2,Z2+2.146,MAT.larchExt,0);bx(11.766,X,y1-.004,y1,Z2,Z2+2.146,MAT.larchExt,0);bx(11.766,X,y0,y1,Z2+2.146,Z2+2.15,MAT.larchExt,0); // seuil et habillage des tableaux
