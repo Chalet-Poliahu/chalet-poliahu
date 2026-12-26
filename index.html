@@ -1001,42 +1001,76 @@ const CUTS=[
   {x0:11.83,x1:17.5,y0:7.45,y1:10.3,base:-3.1,inside:-3.1},           // remblai derrière le mur de soutènement prolongé (terrasse au niveau R-1)
 ];
 const ROAD={y0:20.8+SITE_DY,y1:24.6+SITE_DY,z:X=>3.45+.045*(X-10)};
-// rampe d'accès (plan RDC / plan de masse) : surface pavée d'un seul tenant entre le chemin du Passet et le parvis,
-// descendant en courbe à 20 % et s'élargissant sur toute la largeur devant les garages
-const RAMP={slope:.20};
-// rampe dessinée d'origine (RPOLY0), puis allongée : une ligne droite de RX m est insérée dans le virage à la cote Y=15,3 pour rejoindre la route reculée
-const RX=SITE_DY,RY=15.3;
-const RPOLY0=[[12.72,10.3],[13.02,10.29],[16.2,10.29],[18.11,10.48],[19.38,11.05],[20.27,12.32],[20.4,13.47],[19.72,15.3],[19.64,15.5],[18.62,16.65],[17.1,18.05],[15.57,19.32],[14.04,20.08],
-  [8.5,20.4],[8.5,17.45],[11.0,17.3],[11.95,16.95],[12.55,16.3],[12.75,15.3],[12.72,15.2]];
-const RPOLY=(()=>{const o=[];for(const[x,y]of RPOLY0){if(Math.abs(y-RY)<1e-6&&x>RY-3){if(x>15){o.push([x,y],[x,y+RX]);}else{o.push([x,y+RX],[x,y]);}}else o.push([x,y>RY?y+RX:y]);}
-  // raccordement jusqu'au chemin du Passet (bord de chaussée à ~1,3 m du haut de rampe d'origine) : entrée élargie côté Ouest, là où la rampe est déjà à la cote de la route
-  const k=o.findIndex(q=>q[0]===8.5&&Math.abs(q[1]-(20.4+RX))<1e-6);o.splice(k,1,[12.0,22.3],[12.0,24.8],[8.5,25.1]);return o;})();
-const ROUTER=[0,16];                                                     // côté aval (mur de soutènement) : sommets 0 à 11
-const RP=(()=>{const pts=[];const add=(x,y)=>{if(pts.length){const q=pts[pts.length-1],d=Math.hypot(x-q[0],y-q[1]);if(d>1e-6)pts.push([x,y,q[2]+d]);}else pts.push([x,y,0]);};
-  add(12.72,12.6);add(15.0,12.6);
-  for(let i=1;i<=40;i++){const a=-Math.PI/2+i/40*Math.PI;add(15.0+Math.cos(a)*3.1,15.7+Math.sin(a)*3.1);}       // virage
-  for(let i=1;i<=10;i++)add(15.0-6.5*i/10,18.8);                                                                // montée vers le chemin
-  return pts;})();
-const RAMP_L=RP[RP.length-1][2]+RX;
-let RAMP_ZEND=null;
-function rampS(s){if(RAMP_ZEND===null)RAMP_ZEND=natural(10.5,24.0)+.05;/* cote réelle du bord de chaussée du chemin du Passet (BD TOPO) */return Math.min(RAMP.slope*s,RAMP_ZEND);}
-// abscisse le long de la rampe obtenue par l'angle autour de l'extrémité du mur courbe (12,75 ; 15,30) :
-// la surface monte régulièrement sur toute la largeur, sans ressaut à l'intérieur du virage
-const RC=[12.75,15.3],RTH=RP.map(q=>Math.atan2(q[1]-RC[1],q[0]-RC[0]));
-function rampNear0(X,Y){const th=Math.atan2(Y-RC[1],X-RC[0]);
-  if(th<=RTH[0])return 0;if(th>=RTH[RTH.length-1])return RP[RP.length-1][2];
-  for(let i=0;i<RTH.length-1;i++)if(th<=RTH[i+1]){const t=(th-RTH[i])/(RTH[i+1]-RTH[i]);return RP[i][2]+(RP[i+1][2]-RP[i][2])*t;}
-  return RP[RP.length-1][2];}
-function rampNear(X,Y){const e=clamp(Y-RY,0,RX);return[0,rampNear0(X,Y>RY?Y-e:Y)+e+Math.max(0,Y-22.4)*1.5];}   // abscisse le long de la rampe allongée
+/* chemins carrossables proches (BD TOPO) : profil en travers horizontal à la cote du terrain dans l'axe, lissée sur 6 m ;
+   le terrain, le ruban d'enrobé et le haut de la rampe partagent cette même cote */
+let _RDS=null;
+function roads(){if(_RDS)return _RDS;_RDS=[];
+  for(const[w,path,f]of GEO.road){if(path)continue;const P=[];
+    for(let i=0;i+3<f.length;i+=2){const L=Math.hypot(f[i+2]-f[i],f[i+3]-f[i+1]),n=Math.max(1,Math.round(L));
+      for(let k=0;k<n+(i+5>f.length?1:0);k++)P.push([f[i]+(f[i+2]-f[i])*k/n,f[i+1]+(f[i+3]-f[i+1])*k/n]);}
+    let run=[];const end=()=>{if(run.length>1){const z=run.map(q=>natural(q[0],q[1])),h=Math.max(w,3)/2;
+        const p=run.map((q,i)=>{let a=0,n=0;for(let k=-3;k<=3;k++)if(z[i+k]!==undefined){a+=z[i+k];n++;}return[q[0],q[1],a/n];});
+        const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);_RDS.push({h,p,x0:Math.min(...xs)-6,x1:Math.max(...xs)+6,y0:Math.min(...ys)-6,y1:Math.max(...ys)+6});}run=[];};
+    for(const q of P)if(Math.hypot(q[0]-6,q[1]-8)<95)run.push(q);else end();
+    end();}
+  return _RDS;}
+function roadAt(X,Y){let b=null,lo=1e9;                                 // [distance au bord (<0 : sur la chaussée), cote, cote la plus basse aux carrefours]
+  for(const r of roads()){if(X<r.x0||X>r.x1||Y<r.y0||Y>r.y1)continue;const p=r.p;
+    for(let i=0;i<p.length-1;i++){const[ax,ay,az]=p[i],[bx_,by,bz]=p[i+1];if(Math.abs(ax-X)>7||Math.abs(ay-Y)>7)continue;
+      const dx=bx_-ax,dy=by-ay,t=clamp(((X-ax)*dx+(Y-ay)*dy)/(dx*dx+dy*dy||1),0,1),d=Math.hypot(X-ax-dx*t,Y-ay-dy*t)-r.h;
+      if(d<.6)lo=Math.min(lo,az+(bz-az)*t);if(!b||d<b[0])b=[d,az+(bz-az)*t];}}
+  if(b)b.push(Math.min(lo,b[1]));return b;}
+/* rampe d'accès (PCMI 2, RDC et façade SE), prolongée des 2 m de recul du chalet : bande continue entre une rive intérieure
+   (mur courbe puis talus) et une rive extérieure (limite de parcelle), du parvis (±0,00) au bord du chemin du Passet.
+   La cote est proportionnelle à la distance parcourue dans l'axe : pente constante du bas jusqu'à la rue. */
+const RX=SITE_DY,RIN=[11.1,15.32+SITE_DY],RIR=1.74;                      // centre et rayon de la rive au pied du mur courbe
+let _RG=null;
+function rampG(){if(_RG)return _RG;
+  const edgeY=X=>{let Y=21;while(Y<27){const r=roadAt(X,Y);if(r&&r[0]<=0)break;Y+=.01;}return Y;};
+  const cum=P=>{const c=[0];for(let i=1;i<P.length;i++)c.push(c[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return c;};
+  const at=(P,c,s)=>{let i=1;while(i<P.length-1&&c[i]<s)i++;const t=clamp((s-c[i-1])/(c[i]-c[i-1]||1),0,1);return[P[i-1][0]+(P[i][0]-P[i-1][0])*t,P[i-1][1]+(P[i][1]-P[i-1][1])*t];};
+  // rive intérieure
+  const A=[[12.70,15.12],[12.84,15.25],[12.84,RIN[1]]],Yi=RIN[1]+RIR,XR=1.5,RR=5;
+  for(let i=1;i<=16;i++){const a=i/16*Math.PI/2;A.push([RIN[0]+RIR*Math.cos(a),RIN[1]+RIR*Math.sin(a)]);}
+  A.push([XR+RR,Yi]);for(let i=1;i<=20;i++){const a=-Math.PI/2-i/20*Math.PI/2;A.push([XR+RR+RR*Math.cos(a),Yi+RR+RR*Math.sin(a)]);}
+  if(edgeY(XR)>Yi+RR+.02)A.push([XR,edgeY(XR)]);else A[A.length-1][1]=edgeY(XR);
+  // rive extérieure (Catmull-Rom sur le tracé du plan)
+  const K=[[12.72,10.29],[14.4,10.29],[16.2,10.29],[18.11,10.5],[19.45,11.15],[20.2,12.3],[20.38,13.7],[20.2,15.4],[19.7,17.0],[18.7,18.62],[17.2,20.0],[15.6,21.2],[13.9,21.95],[12.0,22.25],[10.2,22.35],[8.6,22.6],[7.4,23.1],[6.7,edgeY(6.7)]],B=[];
+  for(let i=0;i<K.length-1;i++){const p0=K[Math.max(0,i-1)],p1=K[i],p2=K[i+1],p3=K[Math.min(K.length-1,i+2)];
+    for(let k=0;k<8;k++){const t=k/8,f=j=>.5*(2*p1[j]+(p2[j]-p0[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t*t+(3*p1[j]-p0[j]-3*p2[j]+p3[j])*t*t*t);B.push([f(0),f(1)]);}}
+  B.push(K[K.length-1]);
+  const cA=cum(A),cB=cum(B),LA=cA[cA.length-1],LB=cB[cB.length-1];
+  const near=(P,c,x,y)=>{let b=1e9,s=0;P.forEach((q,i)=>{const d=Math.hypot(q[0]-x,q[1]-y);if(d<b){b=d;s=c[i];}});return s;};
+  // profils en travers : couples de points (rive intérieure / rive extérieure)
+  const a45=Math.PI/4,ST=[[0,0],[near(A,cA,12.84,RIN[1]),near(B,cB,19.9,11.7)],[near(A,cA,RIN[0]+RIR*Math.cos(a45),RIN[1]+RIR*Math.sin(a45)),near(B,cB,20.0,16.2)],
+    [near(A,cA,RIN[0],Yi)+.6,near(B,cB,14.6,21.7)],[near(A,cA,XR+RR,Yi),near(B,cB,10.4,22.35)],[LA,LB]];
+  // interpolation cubique monotone (Fritsch-Carlson) sur le paramètre = moyenne des deux rives
+  const T=ST.map(q=>q[0]/LA+q[1]/LB),pch=j=>{const n=T.length,h=[],d=[],m=[];for(let i=0;i<n-1;i++){h.push(T[i+1]-T[i]);d.push((ST[i+1][j]-ST[i][j])/h[i]);}
+    m[0]=d[0];m[n-1]=d[n-2];for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:3*(h[i-1]+h[i])/((2*h[i]+h[i-1])/d[i-1]+(h[i]+2*h[i-1])/d[i]);
+    return t=>{let i=0;while(i<n-2&&t>T[i+1])i++;const u=(t-T[i])/h[i],u2=u*u,u3=u2*u;return ST[i][j]*(2*u3-3*u2+1)+h[i]*m[i]*(u3-2*u2+u)+ST[i+1][j]*(-2*u3+3*u2)+h[i]*m[i+1]*(u3-u2);};};
+  const fa=pch(0),fb=pch(1),N=140,I=[],O=[];
+  for(let k=0;k<=N;k++){const t=T[T.length-1]*k/N;I.push(at(A,cA,clamp(fa(t),0,LA)));O.push(at(B,cB,clamp(fb(t),0,LB)));}
+  const cM=cum(I.map((q,k)=>[(q[0]+O[k][0])/2,(q[1]+O[k][1])/2])),LM=cM[N],e=.8/LM;
+  const zi=roadAt(...I[N])[1],zo=roadAt(...O[N])[1];
+  const f=u=>{const m=1/(1-e);return u<e?m*u*u/(2*e):u>1-e?1-m*(1-u)*(1-u)/(2*e):m*(u-e/2);};      // raccordements de 0,80 m en pied et en tête
+  I.forEach((q,k)=>q.push(zi*f(cM[k]/LM)));O.forEach((q,k)=>q.push(zo*f(cM[k]/LM)));
+  return _RG={I,O,N,L:LM,s:cM,slope:(zi+zo)/2/LM/(1-e)};}
+// position par rapport à la rampe : {in, z} dessus ; sinon distance à la rive la plus proche, sa cote et son côté
+function rampAt(X,Y,far=3){
+  if(X<.5-far||X>20.5+far||Y<10.2-far||Y>24.3+far)return null;
+  const{I,O,N}=rampG(),cr=k=>(O[k][0]-I[k][0])*(Y-I[k][1])-(O[k][1]-I[k][1])*(X-I[k][0]);
+  let c0=cr(0);for(let k=0;k<N;k++){const c1=cr(k+1);
+    if(c0>=0&&c1<=0&&c0-c1>1e-9){const t=c0/(c0-c1),ax=I[k][0]+(I[k+1][0]-I[k][0])*t,ay=I[k][1]+(I[k+1][1]-I[k][1])*t,bx_=O[k][0]+(O[k+1][0]-O[k][0])*t,by=O[k][1]+(O[k+1][1]-O[k][1])*t;
+      const dx=bx_-ax,dy=by-ay,w=((X-ax)*dx+(Y-ay)*dy)/(dx*dx+dy*dy);
+      if(w>=0&&w<=1){const za=I[k][2]+(I[k+1][2]-I[k][2])*t,zb=O[k][2]+(O[k+1][2]-O[k][2])*t;return{in:true,z:za+(zb-za)*w,d:0,dOut:(1-w)*Math.hypot(dx,dy)};}}
+    c0=c1;}
+  let d=1e9,z=0,out=false,end=false;const seg=(p,q,o,en)=>{const dx=q[0]-p[0],dy=q[1]-p[1],t=clamp(((X-p[0])*dx+(Y-p[1])*dy)/(dx*dx+dy*dy||1),0,1),e=Math.hypot(X-p[0]-dx*t,Y-p[1]-dy*t);if(e<d){d=e;z=p[2]+(q[2]-p[2])*t;out=o;end=en;}};
+  for(let k=0;k<N;k++){seg(I[k],I[k+1],false,false);seg(O[k],O[k+1],true,false);}
+  seg(I[0],O[0],false,true);seg(I[N],O[N],false,true);
+  return d<far?{in:false,z,d,out,end}:null;}
+function inRamp(X,Y){const r=rampAt(X,Y,0);return!!r&&r.in;}
 function inPoly(X,Y,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[e,f]=P[j];if((b>Y)!==(f>Y)&&X<(e-a)*(Y-b)/(f-b)+a)c=!c;}return c;}
 function polyDist(X,Y,P,i0=0,i1=P.length){let best=1e9;for(let i=i0;i<i1;i++){const a=P[i],b=P[(i+1)%P.length],dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;const t=clamp(((X-a[0])*dx+(Y-a[1])*dy)/L2,0,1);best=Math.min(best,Math.hypot(X-a[0]-dx*t,Y-a[1]-dy*t));}return best;}
-function rampZ(X,Y){ // renvoie [z, poids]
-  if(X<6||X>22||Y<8.5||Y>25.5)return[0,0];
-  const z=rampS(rampNear(X,Y)[1]);
-  if(inPoly(X,Y,RPOLY))return[z,1];
-  const dOut=polyDist(X,Y,RPOLY,ROUTER[0],ROUTER[1]),d=polyDist(X,Y,RPOLY);
-  return[z,1-smooth(0,dOut<=d+1e-6?.3:1.5,d)];
-}
 const STAIR={x0:14.1,x1:15.15,y0:-1.0,y1:9.2,z0:-5.92,z1:-.05};
 /* ---------------- chalet voisin Dhommée (parcelle G 7520) : modelé de son terrain (PCMI 2 / 3 / 5) ----------------
    repère Dhommée = repère Poli'ahu décalé de (+27,65 ; +2,00) ; ±0,00 Dhommée = 771,00 NGF (+3,63 / Poli'ahu) */
@@ -1084,29 +1118,36 @@ const DHT=(()=>{
     for(const c of CUTS){const dx=Math.max(c.x0-x,0,x-c.x1),dy=Math.max(c.y0-y,0,y-c.y1),d=Math.hypot(dx,dy);
       cut=Math.min(cut,d===0?c.inside:c.base+.85*d);}
     zd=Math.min(zd,cut);
-    if(!inPoly(X,Y,RPOLY)){const[pz,pw]=padZ(x,y);if(pw>0)zd=mix(zd,pz,pw);}   // la rampe pavée de Poli'ahu reste prioritaire
+    if(!inRamp(X,Y)){const[pz,pw]=padZ(x,y);if(pw>0)zd=mix(zd,pz,pw);}   // la rampe pavée de Poli'ahu reste prioritaire
     return zd+DH.dz;
   }
   return{adjust,XSTAIRS,stairZ};
 })();
 function Hbase(X,Y){
-  let z=natural(X,Y);
+  let z=natural(X,Y);const rp=rampAt(X,Y),onR=!!rp&&rp.in;
   let cut=1e9;
   for(const c of CUTS){const dx=Math.max(c.x0-X,0,X-c.x1),dy=Math.max(c.y0-Y,0,Y-c.y1),d=Math.hypot(dx,dy);
     cut=Math.min(cut,d===0?c.inside:c.base+.85*d);}
   z=Math.min(z,cut);
   // talus derrière le mur de soutènement du parvis (droit + quart de cercle) : terre au niveau du mur (+1,15) puis pente 1/1
-  if(X>7.0&&X<13.3&&Y>15.3&&Y<19+RX&&!inPoly(X,Y,RPOLY)){const d=X<11.1?Y-15.47:Math.hypot(X-11.1,Math.max(0,Y-15.32-RX))-1.77;z=Math.min(z,1.15+Math.max(0,d));}
+  if(X>7.0&&X<13.3&&Y>15.3&&Y<19+RX&&!onR){const d=X<11.1?Y-15.47:Math.hypot(X-11.1,Math.max(0,Y-15.32-RX))-1.77;z=Math.min(z,1.15+Math.max(0,d));}
   // rampe d'accès
-  const[rzz,rw]=rampZ(X,Y);if(rw>0)z=mix(z,rzz,rw);
+  if(rp&&!rp.end){const w=onR?(rp.dOut<.6&&z<rp.z-.2?0:1):rp.out?0:1-smooth(.3,1.9,rp.d);   /* côté vide : le terrain reste au pied du mur de soutènement */
+    if(w>0)z=mix(z,rp.z-(onR?0:.06),w);}
   // R-2 : plate-forme 5 × 6 m devant la salle de sport, au pied du mur de soutènement (déblai/remblai 1/1 autour)
   if(Y<7.35){const dx=Math.max(11.83-X,0,X-16.83),dy=Math.max(1.25-Y,0,Y-7.25),d=Math.hypot(dx,dy);z=d===0?-5.82:Math.min(Math.max(z,-5.82-d),-5.82+.85*d);}
   // R-1 : remblai plat derrière le mur de soutènement prolongé, au niveau de la chambre parentale (sous la terrasse bois)
-  if(X>11.83&&X<17.5&&Y>7.45&&(Y<10.3&&!inPoly(X,Y,RPOLY)||X>12.9&&Y<10.9||X<12.72&&Y<11.45))z=-3.1;   // (y compris sous le bord de la rampe, caché par le mur)
-  if(X>11.0&&Y>15.2&&Math.hypot(X-11.1,Math.max(0,Y-15.32-RX))<1.98)z=1.12;           // massif planté entre les deux murs de soutènement (jusque sous la couvertine)
-  else if(inPoly(X,Y,RPOLY))z-=.2;                                       // terrain sous le pavage de la rampe (ne le perce plus)
+  if(X>11.83&&X<17.5&&Y>7.45&&(Y<10.3&&!onR||X>12.9&&Y<10.9||X<12.72&&Y<11.45))z=-3.1;   // (y compris sous le bord de la rampe, caché par le mur)
+  const rb=Math.hypot(X-RIN[0],Math.max(0,Y-RIN[1]));
+  if(X>11.0&&Y>15.2&&rb<1.32)z=Math.max(1.12,rp&&!onR&&!rp.end?rp.z-.05-Math.max(0,1.5-rb)*.6:0);   // massif planté derrière le mur courbe : à niveau, puis remonte vers la rampe
+  else if(onR)z-=.2;                                                      // terrain sous le pavage de la rampe (ne le perce plus)
   // terrain modelé du chalet voisin Dhommée
   z=DHT.adjust(z,X,Y);
+  // plate-forme du chemin : terrain juste sous l'enrobé, accotements raccordés sur 1,5 m
+  const rd=onR?null:roadAt(X,Y);if(rd&&rd[0]<1.9)z=mix(rd[2]-.07,z,smooth(.4,1.9,rd[0]));
+  // talus végétalisé côté amont de la rampe : 1,3/1 au plus, ou talus réglé jusqu'à l'accotement là où le chemin est tout proche ; jamais sur le pavage
+  if(rp&&!onR&&rp.out&&!(rd&&rd[0]<=.15)){let lim=rp.z-.05+Math.max(0,rp.d-.45)*1.3;
+    if(rd&&rd[0]<4)lim=Math.max(lim,mix(rp.z-.05,rd[1]-.07,clamp((rp.d-.45)/Math.max(.1,rp.d+rd[0]-.6),0,1)));z=Math.min(z,lim);}
   return z;
 }
 function H(X,Y){
@@ -1322,14 +1363,18 @@ function buildHouse(){
   railing(7.85,6.98,11.62,6.98,Z0,2);
   // murs de soutènement (enduit à pierres vues)
   wall({lv:9,a:[7.24,15.32],b:[12.72,15.32],z0:-.6,top:1.15,t:.3,int:st,floor:0});
-  {const R=1.62,x=11.1+R;                                                                      // partie droite du mur courbe (allongement de la rampe)
-   wall({lv:9,a:[x,15.32],b:[x,15.32+RX],z0:-.6,t:.3,int:st,top:(X,Y)=>Math.max(1.15,rampS(rampNear(X+.38,Y)[1])+.08)});
-   for(let k=0;k<4;k++){const y0=15.32+k*RX/4,y1=y0+RX/4,zt=Math.max(1.15,rampS(rampNear(x+.38,(y0+y1)/2)[1])+.08);obox(x+.2,(y0+y1)/2,zt-.06,zt+.02,.48,RX/4+.02,0,MAT.stone,9);}}
-  for(let i=0;i<6;i++){const a0=i/6*Math.PI/2,a1=(i+1)/6*Math.PI/2,c=[11.1,15.32+RX],R=1.62;
-    wall({lv:9,a:[c[0]+R*Math.cos(a0),c[1]+R*Math.sin(a0)],b:[c[0]+R*Math.cos(a1),c[1]+R*Math.sin(a1)],z0:-.6,t:.3,int:st,  // mur courbe : retient la rampe, arasé à son niveau
-      top:(X,Y)=>{const dx=X-c[0],dy=Y-c[1],l=Math.hypot(dx,dy)||1;return Math.max(1.15,rampS(rampNear(c[0]+dx/l*2.0,c[1]+dy/l*2.0)[1])+.08);}});
-    {const am=(a0+a1)/2,zt=Math.max(1.15,rampS(rampNear(c[0]+Math.cos(am)*2.0,c[1]+Math.sin(am)*2.0)[1])+.08);         // couvertine jusqu'au pavage
-     obox(c[0]+Math.cos(am)*1.82,c[1]+Math.sin(am)*1.82,zt-.06,zt+.02,R*(a1-a0)*1.13+.06,.48,am+Math.PI/2,MAT.stone,9);}}
+  // mur courbe au pied de la rampe : arasé au niveau du mur du parvis (+1,15) ; la rampe monte le long du parement et le rejoint, puis le mur suit sa rive
+  {const c=RIN,R=1.62,P=[[c[0]+R,15.32],[c[0]+R,15.32+RX/2],[c[0]+R,c[1]]];for(let i=1;i<=8;i++){const a=i/8*Math.PI/2;P.push([c[0]+R*Math.cos(a),c[1]+R*Math.sin(a)]);}
+   const top=(X,Y)=>{const dx=X-c[0],dy=Math.max(0,Y-c[1]),l=Math.hypot(dx,dy)||1,r=rampAt(c[0]+dx/l*1.76,Y<c[1]?Y:c[1]+dy/l*1.76);return Math.max(1.15,(r?r.z:0)+.07);};
+   const pos=[],uv=[],idx=[];let acc=0;
+   for(let i=0;i<P.length-1;i++)wall({lv:9,a:P[i],b:P[i+1],z0:-.6,t:.3,int:st,top});
+   // couvertine en pierre continue
+   P.forEach(([X,Y],i)=>{const dx=X-c[0],dy=Math.max(0,Y-c[1]),l=Math.hypot(dx,dy),nx=dx/l,ny=dy/l,z=top(X,Y);if(i)acc+=Math.hypot(X-P[i-1][0],Y-P[i-1][1]);
+     for(const[o,h]of[[-.19,-.02],[-.19,.045],[.19,.045],[.19,-.02]]){pos.push(X+nx*o,z+h,-(Y+ny*o));uv.push(acc,o+h);}});
+   for(let i=0;i<P.length-1;i++)for(let j=0;j<4;j++){const a=i*4+j,b=i*4+(j+1)%4;idx.push(a,b,a+4,b,b+4,a+4);}
+   const n=(P.length-1)*4;idx.push(0,2,1,0,3,2,n,n+1,n+2,n,n+2,n+3);
+   const g0=new THREE.BufferGeometry();g0.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g0.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g0.setIndex(idx);
+   const g=g0.toNonIndexed();g.computeVertexNormals();addGeo(g,MAT.stone,9);}
   // cour SE dallée devant la porte du R-2
   bx(11.83,12.95,3.1,7.25,-5.8,-5.74,MAT.paving,9,{cast:false});
   wall({lv:9,a:[11.82,7.35],b:[17.5,7.35],z0:-5.95,top:-3.1,t:.2,int:st,floor:-5.8});   // mur de soutènement perpendiculaire à la façade (plan R-2), prolongé de 4 m
@@ -1343,8 +1388,17 @@ function buildHouse(){
   Lstair(Z2,Z1,0,true);
   Lstair(Z1,Z0,1,true);
   // mur de soutènement en pierre sous la rampe (PCMI 6)
-  for(let i=1;i<15;i++){const[a,b]=RPOLY[i],[c,d]=RPOLY[i+1];
-    wall({lv:9,a:[a,b],b:[c,d],z0:-3.5,top:(X,Y)=>rampS(rampNear(X,Y)[1])+.04,t:.3,int:st,noColl:true});}
+  {const{O,N}=rampG(),P=[];for(let k=0;k<=N;k++){const q=O[k];if(q[0]<12.9&&q[1]<12)continue;if(!P.length||Math.hypot(q[0]-P[P.length-1][0],q[1]-P[P.length-1][1])>.7)P.push(q);}
+   while(roadAt(P[P.length-1][0],P[P.length-1][1])?.[0]<.35)P.pop();
+   // en amont, le mur dépasse de 35 cm et tient le pied du talus
+   const up=P.map((q,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],L=Math.hypot(b[0]-a[0],b[1]-a[1]);return .04+.31*smooth(.15,.7,H(q[0]+(b[1]-a[1])/L*1.2,q[1]-(b[0]-a[0])/L*1.2)-q[2]);});for(let i=0;i<4;i++)up[up.length-1-i]=Math.min(up[up.length-1-i],.04+.09*i);
+   // maçonnerie d'un seul tenant : parements et arase continus, sans joint entre tronçons
+   const n=P.map((q,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],L=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[1]-a[1])/L,-(b[0]-a[0])/L];});
+   const face=(o0,h0,o1,h1)=>{const pos=[],uv=[],idx=[];let acc=0;P.forEach((q,i)=>{if(i)acc+=Math.hypot(q[0]-P[i-1][0],q[1]-P[i-1][1]);const t=q[2]+up[i];
+       for(const[o,h]of[[o0,h0],[o1,h1]]){const z=h===null?t:h;pos.push(q[0]+n[i][0]*o,z,-(q[1]+n[i][1]*o));uv.push(acc,h0===null&&h1===null?o:z);}
+       if(i){const k=i*2;idx.push(k-2,k,k-1,k-1,k,k+1);}});
+     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();addGeo(g,st,9);};
+   face(.15,-3.5,.15,null);face(.15,null,-.15,null);face(-.15,null,-.15,-3.5);}
   wall({lv:9,a:[11.62,10.35],b:[13.02,10.35],z0:-3.3,top:.05,t:.3,int:st,noColl:true});   // mur de soutènement au bout du balcon du R-1
 
   /* ----- toitures ----- */
@@ -2060,27 +2114,31 @@ function buildDhommee(){
     if(w.f){const f=w.f;w.f=(X,Y)=>{const z=f(X-ox,Y-oy);return z===null?null:z+dz;};}}
 }
 function buildSite(){
-  // rampe d'accès pavée d'un seul tenant, pente 20 %
-  {const st=.1,x0=8.5,x1=20.5,y0=10.25,y1=25.3,nx=Math.ceil((x1-x0)/st),ny=Math.ceil((y1-y0)/st),pos=[],uv=[],idx=[],vid=new Map();
-   const V=(i,j)=>{const k=i*10000+j;if(vid.has(k))return vid.get(k);const X=x0+i*st,Y=y0+j*st;pos.push(X,rampS(rampNear(X,Y)[1])+.03,-Y);uv.push(X,Y);vid.set(k,pos.length/3-1);return pos.length/3-1;};
-   for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){if(!inPoly(x0+(i+.5)*st,y0+(j+.5)*st,RPOLY))continue;const a=V(i,j),b=V(i+1,j),c=V(i,j+1),d=V(i+1,j+1);idx.push(a,c,b,b,c,d);}
+  // rampe d'accès pavée d'un seul tenant, à pente constante, maillée sur ses profils en travers (rives nettes, raccord exact au bord de l'enrobé)
+  {const{I,O,N}=rampG(),M=16,pos=[],uv=[],idx=[];
+   for(let k=0;k<=N;k++)for(let j=0;j<=M;j++){const w=j/M,X=I[k][0]+(O[k][0]-I[k][0])*w,Y=I[k][1]+(O[k][1]-I[k][1])*w;pos.push(X,(k===N?roadAt(X,Y)[1]:I[k][2]+(O[k][2]-I[k][2])*w)+.012,-Y);uv.push(X,Y);}
+   for(let k=0;k<N;k++)for(let j=0;j<M;j++){const a=k*(M+1)+j,b=a+M+1;idx.push(a,a+1,b,a+1,b+1,b);}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
-   if(g.attributes.normal.getY(0)<0){for(let i=0;i<idx.length;i+=3){const t=idx[i+1];idx[i+1]=idx[i+2];idx[i+2]=t;}g.setIndex(idx);g.computeVertexNormals();}
-   addGeo(g,MAT.cobble,9,{cast:false});}
+   addGeo(g,MAT.cobble,9,{cast:false});
+   WALK.push({x0:1,x1:20.6,y0:10.2,y1:24.4,f:(X,Y)=>{const r=rampAt(X,Y,0);return r&&r.in?r.z+.012:null;}});
+   WALK.push({x0:-60,x1:70,y0:-60,y1:70,f:(X,Y)=>{const r=roadAt(X,Y);return r&&r[0]<=0?r[1]:null;}});}
   // barrière bois rustique : poteaux ronds et deux lisses
   const fence=(pts)=>{for(let i=0;i<pts.length;i++){const[x,y,z]=pts[i];cyl(x,y,z-.3,z+1.05,.07,MAT.beam,9,8);
       if(i){const[a,b,c]=pts[i-1];for(const h of[.5,.95])cylAlong(a,b,c+h,x,y,z+h,.05,MAT.beam,9,6);}}
     for(let i=1;i<pts.length;i++){const[a,b]=pts[i-1],[x,y]=pts[i];const L=Math.hypot(x-a,y-b);COLL.push({ax:a,ay:b,ux:(x-a)/L,uy:(y-b)/L,s0:0,s1:L,t:.1,zmin:-10,zmax:10,lv:9});}};
-  {const P=[];for(let i=1;i<=14;i++){const[a,b]=RPOLY[i],[c,d]=RPOLY[i+1];const n=Math.max(1,Math.round(Math.hypot(c-a,d-b)/2));
-     for(let k=(i===1?0:1);k<=n;k++){const x=a+(c-a)*k/n,y=b+(d-b)*k/n;P.push([x,y,rampS(rampNear(x,y)[1])]);}}
-   fence(P);}
+  {const{I,O,N}=rampG();
+   const run=(E,side,ok)=>{let P=[],acc=2;for(let k=1;k<=N;k++){const a=E[k-1],b=E[k],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=side*(b[1]-a[1])/L,ny=-side*(b[0]-a[0])/L;
+       if(!ok(b,H(b[0]+nx*1.2,b[1]+ny*1.2))){if(P.length>1)fence(P);P=[];acc=2;continue;}
+       acc+=L;if(acc>=1.8){P.push([b[0]-nx*.02,b[1]-ny*.02,b[2]]);acc=0;}}if(P.length>1)fence(P);};
+   run(O,1,(q,h)=>q[0]>13&&h<q[2]-.35&&q[1]<21);                                  // côté vide, au-dessus du mur de soutènement
+   run(I,-1,(q,h)=>q[0]<10.9&&q[0]>5.2);}                                         // côté chalet, en haut du talus (PCMI 5 et 6)
   // (le chemin du Passet réel est tracé d'après la BD TOPO)
   if(0){const N=60,pos=[],idx=[],uv=[];for(let i=0;i<=N;i++){const X=-56+i*124/N;for(const Y of[ROAD.y0,ROAD.y1]){pos.push(X,ROAD.z(X)+.04,-Y);uv.push(X,Y);}}
    for(let i=0;i<N;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
    const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));gg.setIndex(idx);gg.computeVertexNormals();addGeo(gg,MAT.asphalt,9,{cast:false});}
   // arbustes d'essences locales sur les talus : genévrier, épine-vinette, houx
   const R=rng(77);const shrubM=[MAT.juniper,MAT.berberis,MAT.holly];
-  const spots=[[-2.5,1],[-3,4.5],[-2.6,8],[-2.2,11],[-1.8,14.5],[1.5,17.3],[5,17.6],[18.4,.2],[18.9,4.2],[19.3,8.2],[-3,-3.5],[3,-4.3],[9,-4.2],[14,-3.6],[19.5,10],[20.6,15],[5.5,17.9],[-4.5,-1]];
+  const spots=[[-2.5,1],[-3,4.5],[-2.6,8],[-2.2,11],[-1.8,14.5],[1.5,17.3],[5,17.6],[18.4,.2],[18.9,4.2],[19.3,8.2],[-3,-3.5],[3,-4.3],[9,-4.2],[14,-3.6],[19.5,10],[5.5,17.9],[-4.5,-1]];
   for(const[x,y]of spots)for(let k=0;k<3;k++){const X=x+(R()-.5)*1.6,Y=y+(R()-.5)*1.6,zz=H(X,Y);sph(X,Y,zz+.25,.32+R()*.25,shrubM[(((k+Math.floor(x))%3)+3)%3],9,1+R()*.4,1+R()*.4,.8+R()*.5,1);}
   {const R2=rng(41);let n=0;
    for(let k=0;k<6000&&n<260;k++){const X=-4.5+R2()*21,Y=-4.2+R2()*21;
@@ -2165,12 +2223,12 @@ function buildVillage(){
   const BUF=new Map();
   const rib=(flat,w,m,lift)=>{if(!BUF.has(m))BUF.set(m,{pos:[],uv:[],idx:[]});const B=BUF.get(m),base=B.pos.length/3,pos=B.pos,uv=B.uv;let acc=0;
     const P=[];for(let i=0;i<flat.length;i+=2)P.push([flat[i],flat[i+1]]);if(P.length<2)return;
-    const dd=Math.hypot(P[0][0]-6,P[0][1]-8),step=dd<200?2.5:(dd<600?6:12);
+    const dd=Math.hypot(P[0][0]-6,P[0][1]-8),step=dd<200?1:(dd<600?6:12);
     const S=[];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/step));for(let k=0;k<n;k++)S.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);}
     S.push(P[P.length-1]);if(S.length<2)return;
     for(let i=0;i<S.length;i++){const a=S[Math.max(0,i-1)],b=S[Math.min(S.length-1,i+1)];let dx=b[0]-a[0],dy=b[1]-a[1];const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;
       const[x,y]=S[i],d=Math.hypot(x-6,y-8),zl=lift+d*.0015;if(i)acc+=Math.hypot(x-S[i-1][0],y-S[i-1][1]);
-      for(const s of[-1,1]){const X=x-dy*w/2*s,Y=y+dx*w/2*s,z=(d<58?H(X,Y):natural(X,Y))+zl;pos.push(X,z,-Y);uv.push(s*w/2,acc);}}
+      for(const s of[-1,1]){const X=x-dy*w/2*s,Y=y+dx*w/2*s,rz=m===MAT.asphalt&&d<90?roadAt(x,y):null,z=rz?mix(rz[1],natural(X,Y)+zl,smooth(50,85,d)):(d<58?H(X,Y):natural(X,Y))+zl;pos.push(X,z,-Y);uv.push(s*w/2,acc);}}
     for(let i=0;i<S.length-1;i++){const a=base+i*2;B.idx.push(a,a+2,a+1,a+1,a+2,a+3);}};
   const far=(flat,lim)=>{for(let i=0;i<flat.length;i+=2)if(Math.hypot(flat[i]-6,flat[i+1]-8)<lim)return false;return true;};
   for(const[w,path,flat]of GEO.road){if(far(flat,LIGHT?(path?150:400):(path?400:1300)))continue;rib(flat,Math.max(w,path?1.4:3),path?MAT.drain:MAT.asphalt,.1);}
@@ -2585,7 +2643,7 @@ setTimeout(async()=>{
     player.yaw=Math.atan2(1,-.35);
     buildComposer();updateSun();applyCut(3);controls.update();
     $('#load').style.display='none';
-    window.chalet={renderer,exportGLB,COLL,WALK,scene,GEO,natural,Hbase,camera,controls,teleport,player,goView,setMode,L3,applyCut,render:()=>{if(MODE==='walk')stepWalk(.016);else controls.update();draw();},get composer(){return composer},get gtao(){return gtao},keys,step:n=>{for(let i=0;i<n;i++)stepWalk(.016);return[player.X,player.Y,player.feet].map(v=>v.toFixed(2)).join(',');}};
+    window.chalet={renderer,exportGLB,COLL,H,rampG,rampAt,roadAt,groundAt,WALK,scene,GEO,natural,Hbase,camera,controls,teleport,player,goView,setMode,L3,applyCut,render:()=>{if(MODE==='walk')stepWalk(.016);else controls.update();draw();},get composer(){return composer},get gtao(){return gtao},keys,step:n=>{for(let i=0;i<n;i++)stepWalk(.016);return[player.X,player.Y,player.feet].map(v=>v.toFixed(2)).join(',');}};
     requestAnimationFrame(loop);
   }catch(err){console.error(err);$('#load').innerHTML='Erreur de construction<small>'+err.message+'</small>';}
 },40);
