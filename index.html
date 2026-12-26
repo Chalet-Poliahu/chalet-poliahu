@@ -1325,6 +1325,20 @@ function buildHouse(){
   wall({...r0,a:[.38,3.75],b:[7.8,3.75],top:midU,ops:[{k:'pfw',s:.88,w:1.4,sill:.5,h:1.4},cv(3.33,1.55,1.85,.3)]});
   wall({...r0,a:[7.8,3.75],b:[7.8,6.95],top:()=>midU(7.8)});
   wall({...r0,a:[7.8,6.95],b:[7.24,6.95],t:.3,top:midU});
+  // côté séjour (sous la toiture avant), ces deux murs ne sont plus bardés : enduit blanc et ossature bois apparente (dehors, au-dessus du toit, le bardage reste)
+  {const zb=-.31,xs=z=>6.81-(1.86-z)/SL,face=(pts,y0,y1,m)=>{const g=new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(q=>new THREE.Vector2(...q))),{depth:y1-y0,bevelEnabled:false});g.translate(0,0,-y1);addGeo(g,m,2);};
+   const post=(x0,x1,y0,y1,z0,z1)=>{bx(x0,x1,y0,y1,z0,z1,MAT.beam,2);const u=parts[parts.length-1].geo.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getY(i)+x0*3+y0,u.getX(i));};   // fil du bois vertical
+   const X1=8.056,Y0=3.494,zt=frontU(X1)-.004;                                                             // nus finis, devant les retours d'angle du bardage
+   face([[xs(zb),zb],[X1,zb],[X1,zt],[6.81,1.856]],Y0,Y0+.012,MAT.paintWhite);                              // face à la vallée, au-dessus de la salle à manger
+   bx(X1-.012,X1,Y0+.012,6.904,zb,zt,MAT.paintWhite,2);                                                    // face Sud-Est, au-dessus du salon
+   // sablières basses au nu de l'IPN, sablière haute sous chevrons
+   face([[xs(zb-.008),zb-.008],[8.09,zb-.008],[8.09,-.1],[xs(-.1),-.1]],3.455,3.75,MAT.beam);
+   bx(7.765,8.09,3.75,6.904,zb-.008,-.1,MAT.beam,2);
+   bx(8.0,8.085,3.94,6.904,1.02,1.23,MAT.beam,2);
+   // poteaux : à mi-portée, sous la panne faîtière, à l'angle, au droit de la ferme (poteau Sema), puis le long du salon
+   post(5.07,5.25,3.465,3.56,-.1,frontU(5.16)-.12);post(6.72,6.90,3.465,3.56,-.1,1.26);
+   post(7.87,8.09,3.455,3.72,-.1,frontU(8.0)-.1);post(7.95,8.087,3.72,3.97,-.1,frontU(8.0)-.1);
+   for(const y of[5.33,6.81])post(8.0,8.082,y-.09,y+.09,-.1,1.02);}
   wall({...r0,a:[7.24,6.95],b:[7.24,15.2],top:()=>upU(7.24),ops:[{k:'entry',s:.45,w:1.0,sill:0,h:2.1},{k:'gar',s:1.65,w:2.5,sill:0,h:2.3},{k:'gar',s:4.7,w:2.5,sill:0,h:2.3}]});
   // garage rectangulaire : mur Nord droit, dans le prolongement du mur Nord du R-1
   wall({...r0,a:[7.24,15.2],b:[.38,15.2],top:2.6,t:.5,ext:MAT.enduit,int:MAT.concrete,ops:[win(4.83,.8,1.15,1.0)]});
